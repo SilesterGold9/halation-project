@@ -57,7 +57,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "COLA_AQUI_A_CHAVE_PUBLICA (npm run setup:updater)",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDY4NDc4RERCNDRBMjU5MzkKUldRNVdhSkUyNDFIYUEvRmNOM2pzRno0S0pDcVpaUC9aazE5VHd2WTZpSkV3WFEzT1hobGVpVGkK",
       "endpoints": [
         "https://github.com/SilesterGold9/halation-project/releases/latest/download/latest.json"
       ],
