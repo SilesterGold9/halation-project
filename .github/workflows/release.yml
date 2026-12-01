@@ -1,7 +1,7 @@
 name: release
 on:
   push:
-    tags: ['v*']
+    tags: ["v*"]
 jobs:
   build:
     permissions: { contents: write }
@@ -9,16 +9,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { platform: windows-latest, args: '' }
-          - { platform: ubuntu-22.04, args: '' }
+          - { platform: windows-latest, args: "" }
+          - { platform: ubuntu-22.04, args: "" }
     runs-on: ${{ matrix.platform }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - uses: dtolnay/rust-toolchain@stable
       - uses: swatinem/rust-cache@v2
-        with: { workspaces: './src-tauri -> target' }
+        with: { workspaces: "./src-tauri -> target" }
       - name: Dependências Linux
         if: matrix.platform == 'ubuntu-22.04'
         run: |
@@ -38,7 +38,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: 'Halation ${{ github.ref_name }}'
+          releaseName: "Halation ${{ github.ref_name }}"
           releaseBody: ${{ steps.notes.outputs.NOTES }}
           releaseDraft: false
           includeUpdaterJson: true
