@@ -1,0 +1,29 @@
+# dependências e builds
+node_modules/
+dist/
+dist-single/
+Halation.html
+*.tsbuildinfo
+coverage/
+
+# Tauri / Rust
+src-tauri/target/
+src-tauri/gen/
+
+# segredos: NUNCA subir (chave de assinatura do atualizador, variáveis de ambiente)
+.env
+.env.*
+*.key
+*.pem
+*.p12
+tauri-signing*
+.tauri/
+
+# sistema e editores
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
+.claude/

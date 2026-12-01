@@ -1,0 +1,37 @@
+{
+  "version": "2.1.0",
+  "date": "2026-12-01",
+  "headline": "Mais tua",
+  "stories": [
+    {
+      "tag": "novo",
+      "title": "Halation, a sério",
+      "body": "A nova camada Halation espalha o halo vermelho que a luz forte deixa na película. Põe-na por cima de tudo.",
+      "look": "chrome"
+    },
+    {
+      "tag": "novo",
+      "title": "Dá nome às tuas criações",
+      "body": "Escreve o nome na barra. Vai para os ficheiros exportados e para os looks guardados.",
+      "look": "aurora"
+    },
+    {
+      "tag": "novo",
+      "title": "Exemplos e casos de uso",
+      "body": "Stories, capas, thumbnails, banners e posters. Escolhe um e começa já no tamanho certo.",
+      "look": "halftone"
+    },
+    {
+      "tag": "melhor",
+      "title": "Sliders com mola",
+      "body": "O botão estica quando arrastas e assenta com um pequeno balanço.",
+      "look": "mobius"
+    },
+    {
+      "tag": "melhor",
+      "title": "Novo visual, definições e saudação",
+      "body": "Castanho e ember, um ecrã de definições e uma saudação que muda com a hora.",
+      "look": "marble"
+    }
+  ]
+}

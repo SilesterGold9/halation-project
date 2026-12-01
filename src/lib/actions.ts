@@ -1,0 +1,231 @@
+import { TYPES } from '../engine/registry';
+import { newLayer } from '../engine/scene';
+import type { Scene } from '../engine/types';
+import { estimateRamMB, fitSize, fmtRam, ramBudgetMB } from '../engine/memory';
+import { bestRandomScene } from '../engine/quality';
+import { tagSrgb as tagSrgbRaw } from './png';
+import { useSettings } from '../state/settings';
+
+const tagSrgb = (b: Blob) => (useSettings.getState().tagProfile ? tagSrgbRaw(b) : Promise.resolve(b));
+import { Aborted, renderer, type Job } from '../render/client';
+import { useStore } from '../state/store';
+import { useExportPrefs, useUI } from '../state/ui';
+import { copyPng, isTauri, openTextFile, revealInFolder, saveFile, saveFiles } from './platform';
+
+let job: Job<Blob> | null = null;
+
+/** Nome-base dos ficheiros: o nome da criação, se a pessoa lhe deu um. */
+export const baseName = () => {
+  const n = useStore.getState().projectName;
+  const slug = (n ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase();
+  return slug || 'halation';
+};
+const stamp = () => new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+const mb = (b: Blob) => (b.size / 1048576).toFixed(b.size > 10485760 ? 0 : 1);
+
+function friendly(e: unknown) {
+  const msg = String((e as any)?.message ?? e);
+  if (/memory|alloc|size|large|grande|RangeError/i.test(msg))
+    return 'Sem memória para este tamanho. Fecha outras janelas pesadas (browser, Photoshop) ou exporta mais pequeno, ex.: 4096 px. Podes sempre usar “Só a camada selecionada” em duas passagens.';
+  return `Algo correu mal: ${msg}`;
+}
+
+/** Ação "Mostrar na pasta" para o toast (só existe na app instalada, onde há caminho real). */
+const reveal = (path?: string) => (path && isTauri() ? { label: 'Mostrar na pasta', run: () => revealInFolder(path) } : undefined);
+
+export function cancelExport() {
+  job?.cancel();
+}
+
+/** Exporta o PNG (cena inteira, ou só a camada selecionada) para ficheiro ou para a área de transferência. */
+export async function exportPng(opts: { onlySelected?: boolean; clipboard?: boolean; layers?: boolean } = {}) {
+  const st = useStore.getState();
+  if (st.exporting) return;
+  const { scene, selectedId, toast, setExporting } = st;
+  if (!scene.layers.length) return toast('info', 'Adiciona uma camada antes de exportar.');
+  if (opts.onlySelected && !selectedId) return toast('info', 'Seleciona uma camada primeiro.');
+  const sc = useExportPrefs.getState().scale;
+  let w = Math.max(64, Math.min(8192, Math.round(scene.w * sc))),
+    h = Math.max(64, Math.min(8192, Math.round(scene.h * sc)));
+  const need = estimateRamMB(scene, w, h), budget = ramBudgetMB();
+  if (need > budget) {
+    const fit = fitSize(scene, budget);
+    const choice = await useUI.getState().askConfirm({
+      title: 'Este tamanho é pesado',
+      body: `${w} × ${h} precisa de cerca de ${fmtRam(need)} de RAM e este computador aguenta à vontade uns ${fmtRam(budget)}. Pode falhar a meio ou ficar muito lento.`,
+      actions: [
+        { id: 'fit', label: `Exportar a ${fit.w} × ${fit.h}`, primary: true },
+        { id: 'full', label: 'Tentar mesmo assim' },
+      ],
+    });
+    if (!choice) return;
+    if (choice === 'fit') ({ w, h } = fit);
+  }
+  const label = `A renderizar ${w} × ${h}`;
+  setExporting({ label, progress: null });
+  try {
+    if (opts.layers) {
+      const list = scene.layers.filter((l) => l.visible && !TYPES[l.type].post);
+      if (!list.length) return toast('info', 'Não há camadas geradoras visíveis para exportar.');
+      const files: { name: string; blob: Blob }[] = [];
+      for (let n = 0; n < list.length; n++) {
+        const L = list[n];
+        const lab = `Camada ${n + 1}/${list.length} · ${L.name}`;
+        setExporting({ label: lab, progress: n / list.length });
+        job = renderer.png({ ...scene, transparent: true }, w, h, { only: L.id });
+        const b = await tagSrgb(await job.promise);
+        files.push({ name: `${String(n + 1).padStart(2, '0')}-${L.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || 'camada'}.png`, blob: b });
+      }
+      const res = await saveFiles(files);
+      if (res.status === 'saved') {
+        toast('success', `${files.length} camadas guardadas em ${res.where}`, reveal(res.first));
+        useUI.getState().markExported();
+      }
+      return;
+    }
+    job = renderer.png(scene, w, h, {
+      only: opts.onlySelected ? selectedId : null,
+      onProgress: (progress) => useStore.getState().setExporting({ label, progress }),
+    });
+    const blob = await tagSrgb(await job.promise);
+    if (opts.clipboard) {
+      await copyPng(blob);
+      toast('success', 'Copiado. Cola no Photoshop com Ctrl+V.');
+    } else {
+      const res = await saveFile(blob, `${baseName()}-${stamp()}${opts.onlySelected ? '-camada' : ''}.png`, 'png', 'Imagem PNG');
+      if (res.status === 'saved') toast('success', `Guardado ${res.name} · ${mb(blob)} MB`, reveal(res.path));
+      else return;
+    }
+    useUI.getState().markExported();
+  } catch (e) {
+    if (e instanceof Aborted) toast('info', 'Exportação cancelada.');
+    else toast('error', opts.clipboard ? `Não foi possível copiar: ${friendly(e)}` : friendly(e));
+  } finally {
+    job = null;
+    setExporting(null);
+  }
+}
+
+/** Exporta várias cenas (ex.: variações escolhidas) como PNGs numa pasta, à escala de exportação escolhida. */
+export async function exportScenes(scenes: Scene[], base: string) {
+  const st = useStore.getState();
+  if (st.exporting || !scenes.length) return;
+  const sc = useExportPrefs.getState().scale;
+  const cur = st.scene;
+  let w = Math.max(64, Math.min(8192, Math.round(cur.w * sc))),
+    h = Math.max(64, Math.min(8192, Math.round(cur.h * sc)));
+  const fit = fitSize({ ...cur, w, h }, ramBudgetMB());
+  const shrunk = fit.w < w;
+  if (shrunk) ({ w, h } = fit);
+  try {
+    const files: { name: string; blob: Blob }[] = [];
+    for (let i = 0; i < scenes.length; i++) {
+      st.setExporting({ label: `A renderizar ${i + 1}/${scenes.length}`, progress: i / scenes.length });
+      job = renderer.png({ ...scenes[i], w: cur.w, h: cur.h, transparent: cur.transparent, dither: cur.dither }, w, h);
+      files.push({ name: `${base}-${String(i + 1).padStart(2, '0')}.png`, blob: await tagSrgb(await job.promise) });
+    }
+    const res = await saveFiles(files);
+    if (res.status === 'saved') {
+      st.toast('success', `${files.length} imagens guardadas em ${res.where}${shrunk ? ` · reduzidas a ${w} × ${h} por falta de RAM` : ''}`, reveal(res.first));
+      useUI.getState().markExported();
+    }
+  } catch (e) {
+    if (e instanceof Aborted) st.toast('info', 'Exportação cancelada.');
+    else st.toast('error', friendly(e));
+  } finally {
+    job = null;
+    st.setExporting(null);
+  }
+}
+
+/** Overlay de grão: cinzento 50% com o grão da cena (ou um por defeito), para Overlay / Soft light no Photoshop. */
+export async function exportGrainOverlay() {
+  const st = useStore.getState();
+  if (st.exporting) return;
+  const { scene } = st;
+  const sc = useExportPrefs.getState().scale;
+  const w = Math.max(64, Math.min(8192, Math.round(scene.w * sc))),
+    h = Math.max(64, Math.min(8192, Math.round(scene.h * sc)));
+  const base = scene.layers.find((l) => l.type === 'grain') ?? newLayer('grain');
+  const g = { ...JSON.parse(JSON.stringify(base)), visible: true, opacity: 1, blend: 'source-over', blur: 0 };
+  g.p.mono = true;
+  g.p.dither = 0;
+  const only = { ...scene, w, h, transparent: false, bg: '#808080', dither: false, layers: [g] };
+  st.setExporting({ label: 'A renderizar o grão', progress: null });
+  try {
+    job = renderer.png(only, w, h);
+    const blob = await tagSrgb(await job.promise);
+    const res = await saveFile(blob, `${baseName()}-grao-overlay-${stamp()}.png`, 'png', 'Imagem PNG');
+    if (res.status === 'saved') {
+      st.toast('success', 'Grão guardado. No Photoshop: camada por cima → modo Overlay ou Soft light.', reveal(res.path));
+      useUI.getState().markExported();
+    }
+  } catch (e) {
+    st.toast('error', friendly(e));
+  } finally {
+    job = null;
+    st.setExporting(null);
+  }
+}
+
+export async function saveProject() {
+  const { scene, toast, setProjectName } = useStore.getState();
+  const blob = new Blob([JSON.stringify(scene, null, 1)], { type: 'application/json' });
+  try {
+    const res = await saveFile(blob, `halation-${stamp()}.halation`, 'halation', 'Projeto Halation');
+    if (res.status === 'saved') {
+      setProjectName(res.name);
+      toast('success', `Projeto guardado: ${res.name}`);
+    }
+  } catch (e) {
+    toast('error', `Não foi possível guardar: ${String((e as any)?.message ?? e)}`);
+  }
+}
+
+export function loadProjectText(name: string, text: string) {
+  const { load, toast } = useStore.getState();
+  try {
+    const raw = JSON.parse(text);
+    if (!raw || typeof raw !== 'object' || !Array.isArray(raw.layers)) throw new Error('formato inválido');
+    load(raw, name);
+    toast('success', `Aberto: ${name}`);
+  } catch {
+    toast('error', 'Esse ficheiro não é um projeto Halation válido.');
+  }
+}
+
+export async function openProject() {
+  try {
+    const f = await openTextFile(['halation', 'trippy'], 'Projeto Halation');
+    if (f) loadProjectText(f.name, f.text);
+  } catch (e) {
+    useStore.getState().toast('error', `Não foi possível abrir: ${String((e as any)?.message ?? e)}`);
+  }
+}
+
+let surpriseToken = 0;
+/** "Surpreende-me": gera vários candidatos, mede cada um em miniatura e aplica um dos melhores. */
+export async function surprise() {
+  const my = ++surpriseToken;
+  const st = useStore.getState();
+  const N = 112;
+  try {
+    const scene = await bestRandomScene(
+      st.scene,
+      async (s) => {
+        const bm = await renderer.bitmap({ ...s, w: N, h: N, transparent: false }, N, N).promise;
+        const c = document.createElement('canvas');
+        c.width = N;
+        c.height = N;
+        const cx = c.getContext('2d', { willReadFrequently: true })!;
+        cx.drawImage(bm, 0, 0);
+        bm.close();
+        return { data: cx.getImageData(0, 0, N, N).data, w: N, h: N };
+      },
+      6,
+    );
+    if (my === surpriseToken) useStore.getState().randomize(scene);
+  } catch {
+    if (my === surpriseToken) useStore.getState().randomize();
+  }
+}

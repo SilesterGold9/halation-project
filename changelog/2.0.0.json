@@ -1,0 +1,25 @@
+{
+  "version": "2.0.0",
+  "date": "2026-11-30",
+  "headline": "Nasce o Halation",
+  "stories": [
+    {
+      "tag": "novo",
+      "title": "Efeitos que atuam sobre tudo",
+      "body": "Aberração cromática, bloom, grade, warp, caleidoscópio e mais. Põe um efeito por cima e ele transforma o que está por baixo.",
+      "look": "aurora"
+    },
+    {
+      "tag": "novo",
+      "title": "Surpreende-me, com critério",
+      "body": "Cada sugestão é medida antes de aparecer: nada de ruído ou ecrãs vazios.",
+      "look": "chrome"
+    },
+    {
+      "tag": "melhor",
+      "title": "Cor certa no Photoshop",
+      "body": "Os PNG levam perfil sRGB embutido e anti-banding nos degradés escuros.",
+      "look": "marble"
+    }
+  ]
+}
