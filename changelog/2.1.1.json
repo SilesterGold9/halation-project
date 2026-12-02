@@ -1,0 +1,19 @@
+{
+  "version": "2.1.1",
+  "date": "2026-12-02",
+  "headline": "Primeira atualização",
+  "stories": [
+    {
+      "tag": "novo",
+      "title": "Atualizações a funcionar",
+      "body": "Esta versão chegou-te pela própria app. A partir de agora, as novidades aparecem aqui sozinhas.",
+      "look": "aurora"
+    },
+    {
+      "tag": "melhor",
+      "title": "Mais estável",
+      "body": "Pequenos acertos por baixo do capô para a app arrancar e compilar sem avisos.",
+      "look": "chrome"
+    }
+  ]
+}
