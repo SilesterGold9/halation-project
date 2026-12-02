@@ -1,6 +1,7 @@
 import { TYPES } from '../engine/registry';
 import { newLayer } from '../engine/scene';
 import type { Scene } from '../engine/types';
+import { buildPsd, psdFit } from './psd';
 import { estimateRamMB, fitSize, fmtRam, ramBudgetMB } from '../engine/memory';
 import { bestRandomScene } from '../engine/quality';
 import { tagSrgb as tagSrgbRaw } from './png';
@@ -139,6 +140,48 @@ export async function exportScenes(scenes: Scene[], base: string) {
 }
 
 /** Overlay de grão: cinzento 50% com o grão da cena (ou um por defeito), para Overlay / Soft light no Photoshop. */
+/** Exporta um PSD com uma camada por gerador (nome, opacidade e mistura preservados). */
+export async function exportPsd() {
+  const st = useStore.getState();
+  if (st.exporting) return;
+  const { scene, toast, setExporting } = st;
+  const n = scene.layers.filter((l) => l.visible && (!TYPES[l.type].post || l.type === 'grain')).length;
+  if (!scene.layers.some((l) => l.visible && !TYPES[l.type].post)) return toast('info', 'Adiciona pelo menos uma camada geradora visível para exportar em PSD.');
+  const sc = useExportPrefs.getState().scale;
+  const want = { w: Math.max(64, Math.min(8192, Math.round(scene.w * sc))), h: Math.max(64, Math.min(8192, Math.round(scene.h * sc))) };
+  const fit = psdFit(n, want.w, want.h, ramBudgetMB());
+  const { w, h } = fit;
+  if (fit.scaled) toast('info', `O PSD precisa de muita memória: exportei a ${w} × ${h} em vez de ${want.w} × ${want.h}.`);
+  const fx = scene.layers.filter((l) => l.visible && TYPES[l.type].post && l.type !== 'grain').map((l) => l.name).filter((n, i, a) => a.indexOf(n) === i);
+  let refVisible = false;
+  if (fx.length) {
+    const choice = await useUI.getState().askConfirm({
+      title: 'Onde ficam os efeitos?',
+      body: `${fx.join(', ')} não existem como camadas no Photoshop, vão numa camada “Referência” por cima de tudo. Visível mostra os efeitos mas tapa o resto; escondida deixa as camadas livres.`,
+      actions: [
+        { id: 'visible', label: 'Referência visível', primary: true },
+        { id: 'hidden', label: 'Escondida' },
+      ],
+    });
+    if (!choice) return;
+    refVisible = choice === 'visible';
+  }
+  setExporting({ label: 'A preparar o PSD', progress: 0 });
+  try {
+    const out = await buildPsd(scene, w, h, (j) => (job = j), (label, progress) => useStore.getState().setExporting({ label, progress }), refVisible);
+    const res = await saveFile(out.blob, `${baseName()}-${stamp()}.psd`, 'psd', 'Photoshop');
+    if (res.status !== 'saved') return;
+    toast('success', `PSD guardado · ${out.layers} camadas · ${mb(out.blob)} MB${out.hasFx ? '. Os efeitos estão na camada “Referência”.' : ''}`, reveal(res.path));
+    useUI.getState().markExported();
+  } catch (e) {
+    if (e instanceof Aborted) toast('info', 'Exportação cancelada.');
+    else toast('error', friendly(e));
+  } finally {
+    job = null;
+    setExporting(null);
+  }
+}
+
 export async function exportGrainOverlay() {
   const st = useStore.getState();
   if (st.exporting) return;

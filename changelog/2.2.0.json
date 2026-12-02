@@ -1,0 +1,19 @@
+{
+  "version": "2.2.0",
+  "date": "2026-12-02",
+  "headline": "Photoshop a sério",
+  "stories": [
+    {
+      "tag": "novo",
+      "title": "Exportar PSD com camadas",
+      "body": "Uma camada por gerador, com a mistura e a opacidade que escolheste. Abre no Photoshop e continua a mexer.",
+      "look": "halftone"
+    },
+    {
+      "tag": "novo",
+      "title": "Referência com efeitos",
+      "body": "O grão e o halation vão numa camada escondida, para veres sempre o resultado final.",
+      "look": "chrome"
+    }
+  ]
+}

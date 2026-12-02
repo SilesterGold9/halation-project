@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { estimateRamMB, fmtRam, ramBudgetMB } from '../engine/memory';
 import { MAX_SIZE, MIN_SIZE } from '../engine/scene';
-import { cancelExport, exportGrainOverlay, exportPng, openProject, saveProject, surprise } from '../lib/actions';
+import { cancelExport, exportGrainOverlay, exportPng, exportPsd, openProject, saveProject, surprise } from '../lib/actions';
 import { MOD } from '../lib/platform';
 import { useStore, type Theme } from '../state/store';
 import { useUI } from '../state/ui';
@@ -293,6 +293,9 @@ function ExportButton() {
         </button>
         <button className="menu-item" disabled={!hasLayers} onClick={run({ layers: true })} title="Um PNG transparente por camada geradora, para montares no Photoshop">
           <Layers2 size={15} /> Camadas separadas…
+        </button>
+        <button className="menu-item" disabled={!hasLayers} onClick={() => { setMenu(false); exportPsd(); }} title="Um ficheiro Photoshop com uma camada por gerador, com a mistura e a opacidade certas">
+          <Layers2 size={15} /> PSD com camadas
         </button>
         <button className="menu-item" onClick={() => { setMenu(false); exportGrainOverlay(); }} title="Cinzento 50% com grão, para usar em Overlay ou Soft light">
           <Sparkles size={15} /> Overlay de grão

@@ -223,3 +223,7 @@ html[data-skin] .ob .btn.sub { background: rgba(255,255,255,.12); color: #fff; b
 html[data-skin] .ob .btn.sub:hover:not(:disabled) { background: rgba(255,255,255,.2); }
 html[data-skin] .ob .btn.ghost { color: rgba(255,255,255,.74); }
 html[data-skin] .ob .btn.ghost:hover:not(:disabled) { color: #fff; background: rgba(255,255,255,.1); }
+
+/* a setinha do Exportar estava a ser esmagada a 3px (padding do botão + flex): fixa o tamanho */
+html[data-skin='cash'] .split .chev { padding: 0; justify-content: center; }
+.split .chev svg { flex: none; width: 14px; height: 14px; }

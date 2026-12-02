@@ -4,7 +4,7 @@ import { LAYER_TYPES } from '../engine/registry';
 import { applyTheme, useStore } from '../state/store';
 import { useLibrary } from '../state/library';
 import { useUI } from '../state/ui';
-import { exportGrainOverlay, exportPng, openProject, saveProject, surprise } from './actions';
+import { exportGrainOverlay, exportPsd, exportPng, openProject, saveProject, surprise } from './actions';
 import { importImage } from './imageImport';
 import { MOD } from './platform';
 import { allSizes } from './sizes';
@@ -32,6 +32,7 @@ export function buildCommands(): Command[] {
     { id: 'surprise', group: 'Ações', title: 'Surpreende-me', keys: 'R', run: surprise },
     { id: 'export', group: 'Ações', title: 'Exportar PNG', keys: `${MOD}+E`, enabled: has, run: () => exportPng() },
     { id: 'export-layers', group: 'Ações', title: 'Exportar camadas separadas', enabled: has, run: () => exportPng({ layers: true }) },
+    { id: 'export-psd', group: 'Ações', title: 'Exportar PSD com camadas', enabled: has, run: exportPsd },
     { id: 'export-sel', group: 'Ações', title: 'Exportar só a camada selecionada', enabled: !!sel, run: () => exportPng({ onlySelected: true }) },
     { id: 'export-grain', group: 'Ações', title: 'Exportar overlay de grão', run: exportGrainOverlay },
     { id: 'copy', group: 'Ações', title: 'Copiar imagem', keys: `${MOD}+⇧+C`, enabled: has, run: () => exportPng({ clipboard: true }) },
