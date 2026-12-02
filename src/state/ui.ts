@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { defaultMotion, type Motion } from '../engine/motion';
 
 export interface Ask {
   title: string;
@@ -13,6 +14,11 @@ interface UI {
   /** Pré-visualização temporária (não entra no histórico): ex. a opção de mistura sob o rato */
   preview: { id: string; blend?: string; p?: Record<string, any> } | null;
   setPreview: (p: UI['preview']) => void;
+  motionOpen: boolean;
+  openMotion: () => void;
+  closeMotion: () => void;
+  motion: Motion;
+  setMotion: (m: Partial<Motion>) => void;
   examplesOpen: boolean;
   openExamples: () => void;
   closeExamples: () => void;
@@ -62,6 +68,11 @@ export const ZOOM_MAX = 8;
 export const useUI = create<UI>((set, get) => ({
   preview: null,
   setPreview: (preview) => set({ preview }),
+  motionOpen: false,
+  openMotion: () => set({ motionOpen: true }),
+  closeMotion: () => set({ motionOpen: false }),
+  motion: defaultMotion,
+  setMotion: (m) => set((s) => ({ motion: { ...s.motion, ...m } })),
   examplesOpen: false,
   openExamples: () => set({ examplesOpen: true }),
   closeExamples: () => set({ examplesOpen: false }),

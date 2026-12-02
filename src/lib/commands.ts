@@ -55,6 +55,7 @@ export function buildCommands(): Command[] {
         applyTheme(next);
       },
     },
+    { id: 'motion', group: 'Ações', title: 'Movimento: exportar animação (MP4, GIF, WebM)', enabled: has, run: () => ui.openMotion() },
     { id: 'examples', group: 'Ajuda', title: 'Ver exemplos e casos de uso', run: () => ui.openExamples() },
     { id: 'settings', group: 'Ajuda', title: 'Definições', keys: `${MOD}+,`, run: () => ui.openSettings() },
     { id: 'greeting', group: 'Ajuda', title: 'Ver saudação', run: showGreeting },

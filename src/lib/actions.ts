@@ -2,6 +2,7 @@ import { TYPES } from '../engine/registry';
 import { newLayer } from '../engine/scene';
 import type { Scene } from '../engine/types';
 import { buildPsd, psdFit } from './psd';
+import { cancelMotion } from './motion-export';
 import { estimateRamMB, fitSize, fmtRam, ramBudgetMB } from '../engine/memory';
 import { bestRandomScene } from '../engine/quality';
 import { tagSrgb as tagSrgbRaw } from './png';
@@ -36,6 +37,7 @@ const reveal = (path?: string) => (path && isTauri() ? { label: 'Mostrar na past
 
 export function cancelExport() {
   job?.cancel();
+  cancelMotion();
 }
 
 /** Exporta o PNG (cena inteira, ou só a camada selecionada) para ficheiro ou para a área de transferência. */

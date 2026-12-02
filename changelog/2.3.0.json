@@ -1,0 +1,24 @@
+{
+  "version": "2.3.0",
+  "date": "2026-12-02",
+  "headline": "Põe isto a mexer",
+  "stories": [
+    {
+      "tag": "novo",
+      "title": "Animação em loop",
+      "body": "Os parâmetros de cada camada oscilam à volta dos teus valores e o loop fecha sem salto. Exporta em MP4, WebM, GIF ou sequência PNG.",
+      "look": "aurora"
+    },
+    {
+      "tag": "novo",
+      "title": "Grão vivo",
+      "body": "O grão muda a cada frame, como película. Dá vida a qualquer fundo.",
+      "look": "halftone"
+    },
+    {
+      "tag": "corrigido",
+      "title": "Menus por cima de janelas",
+      "body": "Os menus de opções já aparecem por cima das janelas, não por baixo."
+    }
+  ]
+}

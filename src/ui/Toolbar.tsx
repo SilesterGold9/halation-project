@@ -1,5 +1,5 @@
 import logo from '../assets/logo.png';
-import { Settings as SettingsIcon, Sparkles, Check, ChevronDown, Clipboard, Dices, FolderOpen, Frame, ImageDown, Layers2, Monitor, Moon, Redo2, Save, Sun, Trash2, Undo2, X, Download, ArrowLeftRight } from 'lucide-react';
+import { Settings as SettingsIcon, Sparkles, Check, ChevronDown, Clipboard, Dices, FolderOpen, Frame, ImageDown, Layers2, Monitor, Moon, Redo2, Save, Sun, Trash2, Undo2, X, Download, ArrowLeftRight, Film } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { estimateRamMB, fmtRam, ramBudgetMB } from '../engine/memory';
@@ -296,6 +296,9 @@ function ExportButton() {
         </button>
         <button className="menu-item" disabled={!hasLayers} onClick={() => { setMenu(false); exportPsd(); }} title="Um ficheiro Photoshop com uma camada por gerador, com a mistura e a opacidade certas">
           <Layers2 size={15} /> PSD com camadas
+        </button>
+        <button className="menu-item" disabled={!hasLayers} onClick={() => { setMenu(false); useUI.getState().openMotion(); }} title="Um loop animado em MP4, WebM, GIF ou sequência PNG">
+          <Film size={15} /> Animação (loop)…
         </button>
         <button className="menu-item" onClick={() => { setMenu(false); exportGrainOverlay(); }} title="Cinzento 50% com grão, para usar em Overlay ou Soft light">
           <Sparkles size={15} /> Overlay de grão
