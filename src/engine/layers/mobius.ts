@@ -1,5 +1,5 @@
 import { CHK, group, NC, R, SEL } from '../controls';
-import type { DrawFn, LayerTypeDef } from '../types';
+import type { DrawFn, Handle, Layer, LayerTypeDef } from '../types';
 import { clamp, lerp, palAt, rgb, rgba, TAU, useCols } from '../util';
 
 interface V3 {
@@ -149,11 +149,47 @@ const draw: DrawFn = (ctx, w, h, L, S) => {
   }
 };
 
+/** Handles: o centro move a fita, o círculo oco muda o tamanho, o ícone de órbita gira-a (arrasta em qualquer direção). */
+function mobiusHandles(L: Layer, w: number, h: number, S: number): Handle[] {
+  const p = L.p;
+  const cx = w / 2 + p.posX * S,
+    cy = h / 2 + p.posY * S;
+  return [
+    {
+      id: 'pos',
+      x: cx,
+      y: cy,
+      label: 'Mover a fita',
+      set: (s, x, y, o) => ({ posX: +clamp(s.posX + (x - o.x0) / o.S, -0.6, 0.6).toFixed(3), posY: +clamp(s.posY + (y - o.y0) / o.S, -0.6, 0.6).toFixed(3) }),
+    },
+    {
+      id: 'size',
+      kind: 'ring',
+      x: cx + p.size * S,
+      y: cy,
+      label: 'Tamanho',
+      set: (s, x, _y, o) => ({ size: +clamp(s.size + (x - o.x0) / o.S, 0.1, 0.7).toFixed(3) }),
+    },
+    {
+      id: 'orbit',
+      kind: 'orbit',
+      x: cx,
+      y: cy + p.size * S * 1.3,
+      label: 'Rodar em 3D: arrasta em qualquer direção',
+      set: (s, x, y, o) => ({
+        rotY: Math.round(clamp(s.rotY + ((x - o.x0) / o.S) * 220, -180, 180)),
+        rotX: Math.round(clamp(s.rotX - ((y - o.y0) / o.S) * 220, -180, 180)),
+      }),
+    },
+  ];
+}
+
 export const mobius: LayerTypeDef = {
   id: 'mobius',
   name: 'Möbius',
   blurb: 'Fita 3D com meias-voltas: sólida, riscada ou em linhas.',
   draw,
+  handles: mobiusHandles,
   params: [
     ...group(
       'Estilo',

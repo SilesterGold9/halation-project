@@ -48,6 +48,8 @@ interface State {
   setOrder: (idsTopFirst: string[]) => void;
   patchLayer: (id: string, patch: Partial<Omit<Layer, 'id' | 'p' | 'colors'>>, key?: string) => void;
   setParam: (id: string, k: string, v: number | string | boolean) => void;
+  /** Vários parâmetros de uma vez (handles no palco); chamadas seguidas contam como um passo de undo. */
+  setParams: (id: string, patch: Record<string, number | string | boolean>, key?: string) => void;
   setColor: (id: string, i: number, hex: string) => void;
   rerollSeed: (id: string) => void;
   randomizeLayer: (id: string) => void;
@@ -183,6 +185,7 @@ export const useStore = create<State>((set, get) => {
       commit({ ...scene, layers }, 'reorder');
     },
     patchLayer: (id, patch, key) => commit(mapLayer(id, (l) => ({ ...l, ...patch })), key ? `${id}:${key}` : undefined),
+    setParams: (id, patch, key = 'gizmo') => commit(mapLayer(id, (l) => ({ ...l, p: { ...l.p, ...patch } })), `${id}:${key}`),
     setParam: (id, k, v) => commit(mapLayer(id, (l) => ({ ...l, p: { ...l.p, [k]: v } })), `${id}:p:${k}`),
     setColor: (id, i, hex) =>
       commit(mapLayer(id, (l) => ({ ...l, colors: l.colors.map((c, ci) => (ci === i ? hex : c)) })), `${id}:c:${i}`),

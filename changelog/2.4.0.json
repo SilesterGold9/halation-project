@@ -1,0 +1,57 @@
+{
+  "version": "2.4.0",
+  "date": "2026-12-03",
+  "headline": "Fitas 3D, ciência e PSD a sério",
+  "stories": [
+    {
+      "tag": "novo",
+      "title": "Fita 3D com handles",
+      "body": "Uma fita com cromado, cetim ou película iridescente. Arrasta os pontos no palco para desenhar o caminho; com Alt, na vertical, mudas a profundidade."
+    },
+    {
+      "tag": "melhor",
+      "title": "Handles no Möbius",
+      "body": "Mover, redimensionar e rodar em 3D diretamente no palco, sem sliders."
+    },
+    {
+      "tag": "novo",
+      "title": "Reação–difusão",
+      "body": "Corais, manchas e labirintos que nascem de duas regras químicas (Gray–Scott)."
+    },
+    {
+      "tag": "novo",
+      "title": "Atrator",
+      "body": "Milhões de pontos de uma equação caótica: Clifford, De Jong, Svensson e Lorenz."
+    },
+    {
+      "tag": "novo",
+      "title": "Chladni",
+      "body": "Os padrões de areia numa placa a vibrar. Valores quebrados nos modos dão formas de transição, ótimas para animar."
+    },
+    {
+      "tag": "novo",
+      "title": "Filotaxia",
+      "body": "Girassol: sementes no ângulo de ouro. Desvia o ângulo meio grau e vê a ordem desfazer-se."
+    },
+    {
+      "tag": "novo",
+      "title": "Filme fino",
+      "body": "Iridescência de bolha de sabão calculada por interferência de luz, e um look «Bolha de sabão»."
+    },
+    {
+      "tag": "melhor",
+      "title": "Vinheta, bloom e halation no PSD",
+      "body": "Passam a ser camadas reais no Photoshop (Normal e Screen), na ordem certa, em vez de ficarem só na Referência."
+    },
+    {
+      "tag": "melhor",
+      "title": "Novidades animadas",
+      "body": "Cada novidade ganha o seu próprio render em loop, feito pelo Halation, pronto quando abres a janela."
+    },
+    {
+      "tag": "corrigido",
+      "title": "Menus por cima das janelas",
+      "body": "Os menus de opções já aparecem por cima das janelas, não por baixo."
+    }
+  ]
+}

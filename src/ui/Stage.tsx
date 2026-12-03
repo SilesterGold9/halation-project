@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { surprise } from '../lib/actions';
 import { TYPES } from '../engine/registry';
 import { Guides } from './Guides';
+import { Handles, HandlesToggle } from './Handles';
 import { Aborted, renderer } from '../render/client';
 import { useOnboarding } from '../state/onboarding';
 import { useStore } from '../state/store';
@@ -181,6 +182,10 @@ export function Stage() {
         <canvas ref={cvRef} style={{ width: '100%', height: '100%' }} />
         {guides !== 'off' && <Guides mode={guides} w={scene.w} h={scene.h} />}
       </motion.div>
+      <div className="hdls-pos" style={{ width: dw, height: dh, left: box.w / 2 - dw / 2 + pan.x, top: box.h / 2 - dh / 2 + pan.y }}>
+        <Handles z={z} w={scene.w} h={scene.h} />
+      </div>
+      <HandlesToggle />
       {peek && (
         <div className="peek-badge" role="status">
           {peek === 'effects' ? 'Sem efeitos' : prevScene ? 'Antes da última alteração' : 'Sem alterações anteriores'}

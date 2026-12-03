@@ -14,6 +14,8 @@ interface UI {
   /** Pré-visualização temporária (não entra no histórico): ex. a opção de mistura sob o rato */
   preview: { id: string; blend?: string; p?: Record<string, any> } | null;
   setPreview: (p: UI['preview']) => void;
+  handles: boolean;
+  setHandles: (v: boolean) => void;
   motionOpen: boolean;
   openMotion: () => void;
   closeMotion: () => void;
@@ -68,6 +70,8 @@ export const ZOOM_MAX = 8;
 export const useUI = create<UI>((set, get) => ({
   preview: null,
   setPreview: (preview) => set({ preview }),
+  handles: true,
+  setHandles: (handles) => set({ handles }),
   motionOpen: false,
   openMotion: () => set({ motionOpen: true }),
   closeMotion: () => set({ motionOpen: false }),

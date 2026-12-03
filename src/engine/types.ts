@@ -8,6 +8,12 @@ export type Params = Record<string, any>;
 export type LayerTypeId =
   | 'gradient'
   | 'marble'
+  | 'thinfilm'
+  | 'ribbon'
+  | 'reaction'
+  | 'attractor'
+  | 'chladni'
+  | 'phyllotaxis'
   | 'blobs'
   | 'chrome'
   | 'mobius'
@@ -39,6 +45,10 @@ export interface RangeControl {
   step: number;
   d: number;
   u?: string;
+  /** Não aparece no inspetor (é editado por handles no palco). */
+  hidden?: boolean;
+  /** O Modo Movimento não anima este parâmetro (ex.: simulações caras). */
+  noMotion?: boolean;
 }
 export interface SelectControl {
   t: 'select';
@@ -95,6 +105,27 @@ export interface LayerTypeDef {
   noColors?: boolean;
   params: Control[];
   draw: DrawFn;
+  /** Pós-efeito que também pode viver como camada própria no PSD (ex.: bloom, vinheta). Devolve o modo de mistura, ou null se estes parâmetros não o permitem. */
+  layerMode?: (L: Layer) => GlobalCompositeOperation | null;
+  /** Desenha só o contributo do efeito em `out` (preto opaco, ou transparente à escolha), a partir do resultado `src` das camadas de baixo. */
+  layerize?: LayerizeFn;
+  /** Handles arrastáveis no palco, em píxeis da cena. */
+  handles?: (L: Layer, w: number, h: number, S: number) => Handle[];
+}
+
+export type LayerizeFn = (src: Ctx, out: Ctx, w: number, h: number, L: Layer, S: number) => void;
+
+export interface Handle {
+  id: string;
+  /** Posição no espaço da cena (px). */
+  x: number;
+  y: number;
+  kind?: 'point' | 'ring' | 'orbit';
+  label?: string;
+  /** Liga com uma linha ao handle anterior. */
+  join?: boolean;
+  /** Parâmetros novos quando o handle é arrastado para (x,y). `start` = parâmetros ao pegar; (x0,y0) = ponto onde se pegou. */
+  set: (start: Params, x: number, y: number, o: { x0: number; y0: number; alt: boolean; shift: boolean; w: number; h: number; S: number }) => Params;
 }
 
 export interface RenderOptions {

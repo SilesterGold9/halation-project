@@ -46,13 +46,14 @@ export interface PsdProgress {
 
 /**
  * Monta o PSD: Fundo (cor), uma camada por gerador visível (nome, opacidade e mistura como no Halation)
- * e, se houver efeitos (grão, halation, etc.), uma camada escondida "Referência" com o resultado final.
+ * grão, bloom, halation e vinheta como camadas próprias e, se sobrarem efeitos que não têm equivalente (aberração, grade…), uma camada "Referência" com o resultado final.
  * O compósito do PSD é sempre o resultado final, por isso as miniaturas e o Photoshop mostram a imagem certa.
  */
 export async function buildPsd(scene: Scene, w: number, h: number, onJob: (j: Job<any>) => void, progress: PsdProgress, refVisible = false): Promise<{ blob: Blob; layers: number; hasFx: boolean }> {
-  // geradores e grão viram camadas próprias; os restantes efeitos (halation, bloom…) só existem na Referência
-  const items = scene.layers.filter((l) => l.visible && (!TYPES[l.type].post || l.type === 'grain'));
-  const hasFx = scene.layers.some((l) => l.visible && TYPES[l.type].post && l.type !== 'grain');
+  // geradores, grão, bloom, halation e vinheta viram camadas próprias; os restantes efeitos (aberração, grade…) só existem na Referência
+  const postMode = (l: Scene['layers'][number]) => (TYPES[l.type].layerize ? TYPES[l.type].layerMode?.(l) ?? null : null);
+  const items = scene.layers.filter((l) => l.visible && (!TYPES[l.type].post || l.type === 'grain' || postMode(l)));
+  const hasFx = scene.layers.some((l) => l.visible && TYPES[l.type].post && l.type !== 'grain' && !postMode(l));
   const steps = items.length + 1;
   const children: PsdLayer[] = [];
 
@@ -77,6 +78,15 @@ export async function buildPsd(scene: Scene, w: number, h: number, onJob: (j: Jo
       onJob(job);
       const imageData = await toImageData(await job.promise, w, h);
       children.push({ name: L.name, opacity: L.opacity, blendMode: 'overlay', imageData });
+      continue;
+    }
+    if (TYPES[L.type].post) {
+      // efeito como camada: preto/transparente onde não faz nada, em Screen/Add (glow) ou Normal (vinheta)
+      const sc2: Scene = { ...scene, layers: scene.layers.map((x) => (x.id === L.id ? { ...x, opacity: 1 } : x)) };
+      const job = renderer.bitmap(sc2, w, h, { only: L.id });
+      onJob(job);
+      const imageData = await toImageData(await job.promise, w, h);
+      children.push({ name: L.name, opacity: L.opacity, blendMode: PSD_BLEND[postMode(L)!] ?? 'normal', imageData });
       continue;
     }
     // opacidade a 1 no pixel: vai como propriedade da camada do PSD, para a poderes mexer no Photoshop

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { cmpVer, parseNotes, releasesSince, RELEASES, type Release } from './changelog';
+import { prefetchStories } from './storyart';
 import { isTauri } from './platform';
 import { useSettings } from '../state/settings';
 
@@ -77,6 +78,9 @@ export const useUpdater = create<Updater>((set_, get_) => ({
       const release = parseNotes(version, body);
       // no máximo uma interrupção: só abre sozinho se for versão que ainda não foi adiada
       const auto = manual || get(SKIP) !== version;
+      // a arte das novidades renderiza-se já, em segundo plano, para estar pronta quando o modal abrir
+      if (typeof requestIdleCallback === 'function') requestIdleCallback(() => prefetchStories(release.stories));
+      else setTimeout(() => prefetchStories(release.stories), 800);
       set_({ phase: 'available', release, mode: 'update', open: auto, lastCheck: { at: Date.now(), found: true, failed: false } });
     } catch (e) {
       set_({ phase: 'idle', error: manual ? String((e as any)?.message ?? e) : null, lastCheck: { at: Date.now(), found: false, failed: true } });
@@ -141,6 +145,7 @@ export function startUpdater() {
     if (rs.length) {
       // junta as novidades de todas as versões saltadas, a mais recente primeiro
       const merged: Release = { version: rs[0].version, date: rs[0].date, headline: rs[0].headline, stories: rs.flatMap((r) => r.stories).slice(0, 8) };
+      setTimeout(() => prefetchStories(merged.stories), 300);
       setTimeout(() => useUpdater.setState({ release: merged, mode: 'changelog', open: true }), 1200);
     } else set(SEEN, APP_VERSION);
   }

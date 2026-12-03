@@ -5,6 +5,9 @@ import { ditherfx } from './layers/ditherfx';
 import { image } from './layers/image';
 import { gradient } from './layers/gradient';
 import { grain } from './layers/grain';
+import { thinfilm } from './layers/film';
+import { ribbon } from './layers/ribbon';
+import { attractor, chladni, phyllotaxis, reaction } from './layers/science';
 import { mobius } from './layers/mobius';
 import { dotmatrix, halftone } from './layers/pixel';
 import { terrain, waves } from './layers/terrain';
@@ -15,9 +18,15 @@ export const LAYER_TYPES: LayerTypeDef[] = [
   image,
   gradient,
   marble,
+  thinfilm,
+  reaction,
+  chladni,
+  attractor,
+  phyllotaxis,
   blobs,
   chrome,
   mobius,
+  ribbon,
   terrain,
   contours,
   dotmatrix,

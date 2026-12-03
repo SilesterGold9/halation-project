@@ -3,6 +3,12 @@ import type { LayerTypeId } from '../engine/types';
 /** Uma dica curta, mostrada uma única vez, na primeira vez que se seleciona cada tipo de camada. */
 export const TIPS: Record<LayerTypeId, string> = {
   gradient: 'Em «malha» as cores formam manchas suaves.',
+  ribbon: 'Arrasta os pontos no palco para dar forma à fita. Com Alt, na vertical, mudas a profundidade. O círculo oco é a largura.',
+  reaction: 'É uma simulação: demora um instante a crescer. Muda o «Tipo» para outro bicho, e aumenta o tempo para padrões mais definidos.',
+  attractor: 'Mexe nos números a, b, c, d: pequenas diferenças dão formas completamente diferentes. Mais pontos, mais definição.',
+  chladni: 'Os modos n e m decidem quantas linhas há. Valores quebrados dão formas de transição, ótimas para animar.',
+  phyllotaxis: 'Experimenta o «Desvio do ângulo de ouro»: com 0,1° a ordem já se desfaz.',
+  thinfilm: 'A cor vem da física: muda a espessura e o ângulo. Em Screen ou Add por cima de escuro, brilha como uma bolha.',
   marble: 'Troca a seed para outro padrão, com as mesmas cores.',
   blobs: 'Liga o «goo» para as formas se fundirem.',
   chrome: 'Metal líquido. Com um Bloom por cima, brilha.',

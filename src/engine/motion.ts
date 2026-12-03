@@ -6,7 +6,7 @@ import { clamp, TAU } from './util';
 export interface Motion {
   /** Duração de um ciclo, em segundos. */
   duration: number;
-  fps: 24 | 30 | 60;
+  fps: number;
   /** 0..1: fração do intervalo de cada parâmetro que a oscilação percorre (no máximo). */
   amount: number;
   /** Ciclos completos por loop: 1 = lento e suave, 2 = o dobro da velocidade. */
@@ -35,7 +35,7 @@ function hash01(s: string) {
 export function animatable(L: Layer): RangeControl[] {
   const T = TYPES[L.type];
   if (!T || L.type === 'grain') return [];
-  return T.params.filter((c): c is RangeControl => c.t === 'range' && c.k !== 'ncolors' && !(c.step >= 1 && c.max - c.min <= 24));
+  return T.params.filter((c): c is RangeControl => c.t === 'range' && c.k !== 'ncolors' && !c.noMotion && !(c.step >= 1 && c.max - c.min <= 24));
 }
 
 /** Valor de um parâmetro no instante t ∈ [0,1). Periódico: t=0 e t=1 dão exatamente o mesmo. */

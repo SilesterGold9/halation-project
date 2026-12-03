@@ -147,14 +147,15 @@ export async function exportPsd() {
   const st = useStore.getState();
   if (st.exporting) return;
   const { scene, toast, setExporting } = st;
-  const n = scene.layers.filter((l) => l.visible && (!TYPES[l.type].post || l.type === 'grain')).length;
+  const asLayer = (l: (typeof scene.layers)[number]) => !!(TYPES[l.type].layerize && TYPES[l.type].layerMode?.(l));
+  const n = scene.layers.filter((l) => l.visible && (!TYPES[l.type].post || l.type === 'grain' || asLayer(l))).length;
   if (!scene.layers.some((l) => l.visible && !TYPES[l.type].post)) return toast('info', 'Adiciona pelo menos uma camada geradora visível para exportar em PSD.');
   const sc = useExportPrefs.getState().scale;
   const want = { w: Math.max(64, Math.min(8192, Math.round(scene.w * sc))), h: Math.max(64, Math.min(8192, Math.round(scene.h * sc))) };
   const fit = psdFit(n, want.w, want.h, ramBudgetMB());
   const { w, h } = fit;
   if (fit.scaled) toast('info', `O PSD precisa de muita memória: exportei a ${w} × ${h} em vez de ${want.w} × ${want.h}.`);
-  const fx = scene.layers.filter((l) => l.visible && TYPES[l.type].post && l.type !== 'grain').map((l) => l.name).filter((n, i, a) => a.indexOf(n) === i);
+  const fx = scene.layers.filter((l) => l.visible && TYPES[l.type].post && l.type !== 'grain' && !asLayer(l)).map((l) => l.name).filter((n, i, a) => a.indexOf(n) === i);
   let refVisible = false;
   if (fx.length) {
     const choice = await useUI.getState().askConfirm({

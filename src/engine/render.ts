@@ -91,6 +91,14 @@ export async function renderScene(target: Surface, scene: Scene, w: number, h: n
           ctx.drawImage(before as CanvasImageSource, 0, 0);
           ctx.restore();
         } else T.draw(ctx, w, h, L, S);
+      } else if (T.layerize && T.layerMode?.(L)) {
+        // um pós-efeito pedido como camada própria (PSD): só o contributo dele, calculado sobre o que está por baixo
+        const below = makeSurface(w, h);
+        const idx = scene.layers.findIndex((x) => x.id === L.id);
+        await renderScene(below, { ...scene, dither: false, layers: scene.layers.slice(0, idx) }, w, h, { aborted });
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, w, h);
+        T.layerize(ctx2d(below), ctx, w, h, L, S);
       }
     } else {
       lctx.setTransform(1, 0, 0, 1, 0, 0);

@@ -51,9 +51,9 @@ export function Inspector() {
 
   const T = TYPES[L.type];
   const Icon = TYPE_ICONS[L.type];
-  const colorCtl = T.params.filter((c) => c.g.startsWith('Cor'));
+  const colorCtl = T.params.filter((c) => c.g.startsWith('Cor') && !(c as any).hidden);
   const groups: string[] = [];
-  for (const c of T.params) if (!c.g.startsWith('Cor') && !groups.includes(c.g)) groups.push(c.g);
+  for (const c of T.params) if (!(c as any).hidden && !c.g.startsWith('Cor') && !groups.includes(c.g)) groups.push(c.g);
 
   const isOpen = (key: string, def: boolean) => open[key] ?? def;
   const toggle = (key: string, def: boolean) => setOpen((o) => ({ ...o, [key]: !isOpen(key, def) }));
@@ -119,7 +119,7 @@ export function Inspector() {
           const key = `${L.type}:${g}`;
           return (
             <Section key={key} title={g} open={isOpen(key, i === 0)} onToggle={() => toggle(key, i === 0)}>
-              {T.params.filter((c) => c.g === g).map(renderCtl)}
+              {T.params.filter((c) => c.g === g && !(c as any).hidden).map(renderCtl)}
             </Section>
           );
         })}

@@ -1,6 +1,6 @@
 import { blurSurface } from '../blur';
 import { CHK, group, NC, R, SEL } from '../controls';
-import type { Ctx, DrawFn, LayerTypeDef } from '../types';
+import type { Ctx, DrawFn, Layer, LayerTypeDef } from '../types';
 import { clamp, makeLUT, makeNoise, makeSurface, mulberry, smoothstep, TAU, ctx2d, useCols } from '../util';
 
 /* ============================== utilitários de pós-processo ============================== */
@@ -262,9 +262,10 @@ export const grade: LayerTypeDef = {
 };
 
 /* ============================== BLOOM / GLOW ============================== */
-const drawBloom: DrawFn = (ctx, w, h, L, S) => {
+/** Lê o resultado de `src` e acrescenta o brilho em `dst` (o mesmo contexto no uso normal; um fundo preto para o PSD). */
+const bloomPass = (src: Ctx, ctx: Ctx, w: number, h: number, L: Layer, S: number) => {
   const p = L.p;
-  const img = ctx.getImageData(0, 0, w, h);
+  const img = src.getImageData(0, 0, w, h);
   const d = img.data;
   const th = p.threshold;
   for (let o = 0; o < d.length; o += 4) {
@@ -287,6 +288,7 @@ const drawBloom: DrawFn = (ctx, w, h, L, S) => {
   }
   ctx.restore();
 };
+const drawBloom: DrawFn = (ctx, w, h, L, S) => bloomPass(ctx, ctx, w, h, L, S);
 
 export const bloom: LayerTypeDef = {
   id: 'bloom',
@@ -295,6 +297,8 @@ export const bloom: LayerTypeDef = {
   post: true,
   noColors: true,
   draw: drawBloom,
+  layerMode: (L) => (L.p.mode === 'add' ? 'lighter' : 'screen'),
+  layerize: (src, out, w, h, L, S) => bloomPass(src, out, w, h, L, S),
   params: group(
     'Brilho',
     R('threshold', 'Limiar', 0, 0.95, 0.01, 0.55),
@@ -316,9 +320,9 @@ export const bloom: LayerTypeDef = {
  * Fenómeno real: a luz forte atravessa a emulsão, reflete na base do filme e volta a expô-la,
  * criando um halo avermelhado à volta das altas luzes. O vermelho (camada mais funda) espalha-se mais
  * do que o verde. Aqui: limiar das luzes → dois desfoques (largo e vermelho, estreito e laranja) → screen. */
-const drawHalation: DrawFn = (ctx, w, h, L, S) => {
+const halationPass = (src: Ctx, ctx: Ctx, w: number, h: number, L: Layer, S: number) => {
   const p = L.p;
-  const img = ctx.getImageData(0, 0, w, h);
+  const img = src.getImageData(0, 0, w, h);
   const d = img.data;
   const th = p.threshold;
   const wm = clamp(p.warmth);
@@ -345,6 +349,7 @@ const drawHalation: DrawFn = (ctx, w, h, L, S) => {
   ctx.drawImage(core as CanvasImageSource, 0, 0);
   ctx.restore();
 };
+const drawHalation: DrawFn = (ctx, w, h, L, S) => halationPass(ctx, ctx, w, h, L, S);
 
 export const halation: LayerTypeDef = {
   id: 'halation',
@@ -353,6 +358,8 @@ export const halation: LayerTypeDef = {
   post: true,
   noColors: true,
   draw: drawHalation,
+  layerMode: () => 'screen',
+  layerize: (src, out, w, h, L, S) => halationPass(src, out, w, h, L, S),
   params: group(
     'Halo',
     R('threshold', 'Limiar', 0.3, 0.95, 0.01, 0.62),
@@ -363,7 +370,7 @@ export const halation: LayerTypeDef = {
 };
 
 /* ============================== VINHETA ============================== */
-const drawVignette: DrawFn = (ctx, w, h, L) => {
+const paintVignette = (ctx: Ctx, w: number, h: number, L: Layer, op: GlobalCompositeOperation) => {
   const p = L.p;
   const big = Math.max(w, h);
   const ex = (1 - p.round) * (w / big) + p.round,
@@ -378,11 +385,12 @@ const drawVignette: DrawFn = (ctx, w, h, L) => {
   const col = p.light ? '255,255,255' : '0,0,0';
   g.addColorStop(0, `rgba(${col},0)`);
   g.addColorStop(1, `rgba(${col},${p.amount})`);
-  ctx.globalCompositeOperation = p.alpha ? 'destination-out' : 'source-atop';
+  ctx.globalCompositeOperation = op;
   ctx.fillStyle = g;
   ctx.fillRect(-w / ex, -h / ey, (2 * w) / ex, (2 * h) / ey);
   ctx.restore();
 };
+const drawVignette: DrawFn = (ctx, w, h, L) => paintVignette(ctx, w, h, L, L.p.alpha ? 'destination-out' : 'source-atop');
 
 export const vignette: LayerTypeDef = {
   id: 'vignette',
@@ -391,6 +399,12 @@ export const vignette: LayerTypeDef = {
   post: true,
   noColors: true,
   draw: drawVignette,
+  // como camada: um preto (ou branco) com alfa em degradé, em Normal. «Apagar o alfa» não tem equivalente.
+  layerMode: (L) => (L.p.alpha ? null : 'source-over'),
+  layerize: (_src, out, w, h, L) => {
+    out.clearRect(0, 0, w, h);
+    paintVignette(out, w, h, L, 'source-over');
+  },
   params: group(
     'Vinheta',
     R('amount', 'Intensidade', 0, 1, 0.01, 0.55),

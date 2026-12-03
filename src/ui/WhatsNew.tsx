@@ -1,8 +1,8 @@
 import { ArrowRight, Check, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import { LOOKS } from '../engine/looks';
-import { renderer } from '../render/client';
+import { clearStoryArt, loopFor, prefetchStories } from '../lib/storyart';
+import { ART_FRAMES, ART_MOTION } from '../lib/storyscene';
 import type { Story } from '../lib/changelog';
 import { APP_VERSION, useUpdater } from '../lib/updater';
 
@@ -10,31 +10,54 @@ const TAGS = { novo: 'Novo', melhor: 'Melhor', corrigido: 'Corrigido' } as const
 const FALLBACK = ['#ff5a1f', '#7a5cff', '#00d1a0', '#ffb800', '#ff3d8b'];
 const STORY_MS = 6500;
 
-/** Arte do cartão: o próprio engine do Halation a desenhar o look escolhido; sem look, um degradé determinístico. */
+/**
+ * Arte do cartão: um loop de poucos segundos, renderizado pelo próprio engine a partir do título da novidade
+ * (ver storyscene.ts). Normalmente já está pronto, porque foi pedido em segundo plano assim que as novidades se conheceram.
+ * Os frames são misturados uns com os outros, por isso o movimento é suave mesmo com poucos frames.
+ */
 function Art({ story, i }: { story: Story; i: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [ok, setOk] = useState(false);
   useEffect(() => {
-    let live = true;
     setOk(false);
-    const look = LOOKS.find((l) => l.id === story.look);
-    if (!look) return;
-    const N = 720;
-    renderer
-      .bitmap({ ...look.build(), w: N, h: N, transparent: false }, N, N)
-      .promise.then((bm) => {
-        const c = ref.current;
-        if (!live || !c) return;
-        c.width = N;
-        c.height = N;
-        c.getContext('2d')!.drawImage(bm, 0, 0);
-        setOk(true);
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
+    prefetchStories([story]);
+    const L = loopFor(story);
+    if (!L) return;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let raf = 0,
+      shown = false;
+    const t0 = performance.now();
+    const draw = (now: number) => {
+      const c = ref.current,
+        fs = L.frames;
+      if (c && fs.length) {
+        if (c.width !== fs[0].width) {
+          c.width = fs[0].width;
+          c.height = fs[0].height;
+        }
+        const x = c.getContext('2d')!;
+        const pos = reduce ? 0 : ((now - t0) / 1000 / ART_MOTION.duration) * ART_FRAMES;
+        const a = Math.floor(pos) % fs.length,
+          f = pos - Math.floor(pos);
+        x.globalAlpha = 1;
+        x.drawImage(fs[a], 0, 0);
+        // só mistura com o frame seguinte se existir; no fim do loop volta ao primeiro
+        const nxt = fs[(a + 1) % fs.length];
+        if (f > 0 && nxt !== fs[a] && (L.done || a + 1 < fs.length)) {
+          x.globalAlpha = f;
+          x.drawImage(nxt, 0, 0);
+          x.globalAlpha = 1;
+        }
+        if (!shown) {
+          shown = true;
+          setOk(true);
+        }
+      }
+      if (!reduce || !shown) raf = requestAnimationFrame(draw);
     };
-  }, [story.look]);
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, [story.title, story.look]);
   const c = FALLBACK[i % FALLBACK.length];
   return (
     <div className="wn-art" style={{ background: `radial-gradient(120% 90% at 20% 10%, ${c}, #140d0b 70%)` }}>
@@ -48,6 +71,12 @@ export function WhatsNew() {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const stories = release?.stories ?? [];
+  useEffect(() => {
+    if (release) prefetchStories(release.stories);
+  }, [release]);
+  useEffect(() => {
+    if (!open && mode === 'changelog') clearStoryArt();
+  }, [open, mode]);
   const last = i >= stories.length;
   useEffect(() => {
     if (open) {
