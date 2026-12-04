@@ -1,39 +1,23 @@
-import logo from '../assets/logo.png';
-import { BrandMark, BrandWordmark } from './Brand';
-import { ArrowRight, Check, X } from 'lucide-react';
+import { ArrowRight, Check, Disc3, Layers, Monitor, Repeat, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { LOOKS, type Look } from '../engine/looks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import logo from '../assets/logo.png';
+import type { Look } from '../engine/looks';
+import { frameScene, defaultMotion } from '../engine/motion';
+import { GOALS, goalInfo, looksFor, type Goal } from '../engine/onboarding-plan';
+import { TYPES } from '../engine/registry';
 import { renderer } from '../render/client';
-import { useOnboarding } from '../state/onboarding';
-import { useStore } from '../state/store';
-import { useSettings } from '../state/settings';
-import { useUI } from '../state/ui';
 import { screenSize } from '../lib/sizes';
+import { useLibrary } from '../state/library';
+import { useOnboarding } from '../state/onboarding';
+import { useSettings } from '../state/settings';
+import { useStore } from '../state/store';
+import { useUI } from '../state/ui';
+import { BrandWordmark } from './Brand';
+import { lookThumb } from './lookThumb';
+import { useDiscover } from './Discover';
 
-/* ───────────── miniaturas dos looks (fila, uma de cada vez) ───────────── */
-const SIZE = 320;
-const cache = new Map<string, Promise<ImageBitmap>>();
-let chain: Promise<unknown> = Promise.resolve();
-function lookThumb(look: Look) {
-  let p = cache.get(look.id);
-  if (!p) {
-    p = new Promise<ImageBitmap>((resolve, reject) => {
-      chain = chain.then(async () => {
-        try {
-          const s = { ...look.build(), w: SIZE, h: SIZE, transparent: false };
-          resolve(await renderer.bitmap(s, SIZE, SIZE).promise);
-        } catch (e) {
-          cache.delete(look.id);
-          reject(e);
-        }
-      });
-    });
-    cache.set(look.id, p);
-  }
-  return p;
-}
-
+/* ───────────── miniaturas dos looks (partilhadas com o cartão de hoje) ───────────── */
 function LookCard({ look, on, onPick, i }: { look: Look; on: boolean; onPick: () => void; i: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
@@ -54,15 +38,7 @@ function LookCard({ look, on, onPick, i }: { look: Look; on: boolean; onPick: ()
     };
   }, [look]);
   return (
-    <motion.button
-      className="ob-look"
-      data-on={on}
-      onClick={onPick}
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.12 + i * 0.04, duration: 0.25 }}
-      aria-pressed={on}
-    >
+    <motion.button className="ob-look" data-on={on} onClick={onPick} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 + i * 0.04, duration: 0.25 }} aria-pressed={on}>
       <canvas ref={ref} className="thumb" data-ready={ready} aria-hidden />
       <span className="ob-look-name">{look.name}</span>
       <i className="ob-look-check">
@@ -72,61 +48,98 @@ function LookCard({ look, on, onPick, i }: { look: Look; on: boolean; onPick: ()
   );
 }
 
-/* ───────────── boas-vindas (cartões, no formato do modal de novidades) ───────────── */
-const GOALS: { id: string; label: string; size: () => { w: number; h: number } }[] = [
-  { id: 'tex', label: 'Textura para Photoshop', size: () => ({ w: 2048, h: 2048 }) },
-  { id: 'wall', label: 'Wallpaper', size: () => ({ w: screenSize()?.w ?? 1920, h: screenSize()?.h ?? 1080 }) },
-  { id: 'cover', label: 'Capa de álbum', size: () => ({ w: 3000, h: 3000 }) },
-  { id: 'story', label: 'Stories', size: () => ({ w: 1080, h: 1920 }) },
-];
-
-function PickArt({ lookId }: { lookId: string }) {
+/* ───────────── a composição viva: o próprio motor a animar o look escolhido ───────────── */
+const N = 20;
+const S = 420;
+function LiveArt({ look, calm }: { look: Look; calm: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let live = true;
-    const look = LOOKS.find((l) => l.id === lookId) ?? LOOKS[0];
-    const draw = (bm: ImageBitmap) => {
-      const c = ref.current;
-      if (!live || !c) return;
-      c.width = bm.width;
-      c.height = bm.height;
-      c.getContext('2d')!.drawImage(bm, 0, 0);
-    };
-    lookThumb(look).then(draw).catch(() => {}); // instantâneo (miniatura em cache) …
-    const N = 720; // … e depois a versão nítida
-    renderer
-      .bitmap({ ...look.build(), w: N, h: N, transparent: false }, N, N)
-      .promise.then(draw)
+    const frames: ImageBitmap[] = [];
+    const m = { ...defaultMotion, amount: 0.3, liveGrain: false };
+    const base = { ...look.build(), w: S, h: S, transparent: false };
+    // mostra já uma imagem nítida (miniatura em cache) e depois os frames do movimento
+    lookThumb(look)
+      .then((bm) => {
+        const c = ref.current;
+        if (!live || !c || frames.length) return;
+        c.width = c.height = bm.width;
+        c.getContext('2d')!.drawImage(bm, 0, 0);
+      })
       .catch(() => {});
+    (async () => {
+      for (let i = 0; i < (calm ? 1 : N) && live; i++) {
+        try {
+          const bm = await renderer.bitmap(frameScene(base, i, N, m), S, S, { skipDither: true }).promise;
+          if (!live) return bm.close();
+          frames.push(bm);
+        } catch {
+          return;
+        }
+      }
+    })();
+    let raf = 0;
+    const t0 = performance.now();
+    const draw = (now: number) => {
+      const c = ref.current;
+      if (c && frames.length) {
+        if (c.width !== S) c.width = c.height = S;
+        const g = c.getContext('2d')!;
+        const full = frames.length === N;
+        const f = full ? (((now - t0) / 7000) % 1) * N : 0;
+        const a = Math.floor(f) % frames.length;
+        const k = f - Math.floor(f);
+        g.globalAlpha = 1;
+        g.drawImage(frames[a], 0, 0);
+        if (full && k > 0.002) {
+          g.globalAlpha = k;
+          g.drawImage(frames[(a + 1) % N], 0, 0);
+          g.globalAlpha = 1;
+        }
+      }
+      raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
     return () => {
       live = false;
+      cancelAnimationFrame(raf);
+      frames.forEach((b) => b.close());
     };
-  }, [lookId]);
+  }, [look, calm]);
   return <canvas ref={ref} className="ob-canvas" aria-hidden />;
 }
 
+/* ───────────── a abertura: três passos, uma intenção ───────────── */
+const ICON = { cover: Disc3, wall: Monitor, tex: Layers, loop: Repeat } as const;
+const sizeOf = (g: Goal) => {
+  const z = goalInfo(g).size;
+  return z === 'screen' ? { w: screenSize()?.w ?? 1920, h: screenSize()?.h ?? 1080 } : z;
+};
 const LAST = 2;
 
 function Welcome() {
   const [i, setI] = useState(0);
-  const [pick, setPick] = useState(LOOKS[0].id);
-  const [goal, setGoal] = useState('tex');
+  const [goal, setGoal] = useState<Goal>('tex');
+  const looks = useMemo(() => looksFor(goal), [goal]);
+  const [pick, setPick] = useState<string>(() => looksFor('tex')[0].id);
+  const look = looks.find((l) => l.id === pick) ?? looks[0];
   const name = useSettings((s) => s.name);
-  const setName = (v: string) => useSettings.getState().set({ name: v });
+  const calm = useSettings((s) => s.motion === 'reduce') || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finish = useOnboarding((s) => s.finish);
-  const startTour = useOnboarding((s) => s.startTour);
-  const load = useStore((s) => s.load);
+  const begin = useOnboarding((s) => s.begin);
 
-  const apply = () => {
-    const look = LOOKS.find((l) => l.id === pick)!;
-    const cur = useStore.getState().scene;
-    const g = GOALS.find((x) => x.id === goal)!.size();
-    load({ ...look.build(), w: Math.min(8192, g.w), h: Math.min(8192, g.h), transparent: cur.transparent });
-    useUI.getState().setFit();
+  const choose = (g: Goal) => {
+    setGoal(g);
+    setPick(looksFor(g)[0].id);
+    setI(2);
   };
-  const go = (tour: boolean) => () => {
-    apply();
-    tour ? startTour() : finish();
+  const open = () => {
+    const cur = useStore.getState().scene;
+    const z = sizeOf(goal);
+    useStore.getState().load({ ...look.build(), w: Math.min(8192, z.w), h: Math.min(8192, z.h), transparent: cur.transparent });
+    useUI.getState().setFit();
+    useUI.getState().setInspTab('camada');
+    begin(goal);
   };
   const next = () => setI((n) => Math.min(LAST, n + 1));
   const back = () => setI((n) => Math.max(0, n - 1));
@@ -135,7 +148,7 @@ function Welcome() {
     const k = (e: KeyboardEvent) => {
       if (e.key === 'Escape') finish();
       if (e.key === 'ArrowLeft') back();
-      if (e.key === 'ArrowRight' || e.key === 'Enter') (i === LAST ? go(true) : next)();
+      if (e.key === 'Enter') (i === LAST ? open : i === 0 ? next : () => {})();
     };
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
@@ -146,7 +159,7 @@ function Welcome() {
     <motion.div className="scrim ob-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <motion.div className="ob" role="dialog" aria-modal="true" aria-label="Bem-vindo ao Halation" initial={{ y: 24, scale: 0.97, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: 12, opacity: 0 }} transition={{ type: 'spring', stiffness: 400, damping: 32 }}>
         <aside className="ob-art">
-          <PickArt lookId={pick} />
+          <LiveArt look={look} calm={calm} />
           <div className="ob-art-brand">
             <img src={logo} alt="" aria-hidden />
             <span className="wordmark">Halation</span>
@@ -166,9 +179,9 @@ function Welcome() {
               {i === 0 && (
                 <motion.div key="0" {...slide}>
                   <span className="ob-kicker">Bem-vindo</span>
-                  <h1 className="ob-title">Texturas com luz de película.</h1>
-                  <p className="ob-sub">PNG transparente, offline.</p>
-                  <input className="ob-name" value={name} maxLength={40} placeholder="Como te chamamos? (opcional)" aria-label="O teu nome" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') next(); }} />
+                  <h1 className="ob-title">Luz de película, no teu ecrã.</h1>
+                  <p className="ob-sub">Texturas, capas e loops. Tudo offline.</p>
+                  <input className="ob-name" value={name} maxLength={40} placeholder="Como te chamamos? (opcional)" aria-label="O teu nome" onChange={(e) => useSettings.getState().set({ name: e.target.value })} onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') next(); }} />
                   <div className="ob-by">
                     <span>por</span>
                     <BrandWordmark h={20} />
@@ -177,16 +190,17 @@ function Welcome() {
               )}
               {i === 1 && (
                 <motion.div key="1" {...slide}>
-                  <h2 className="ob-h">Para quê?</h2>
-                  <div className="ob-goals" role="radiogroup" aria-label="Objetivo">
+                  <h2 className="ob-h">O que vais criar?</h2>
+                  <div className="ob-intents" role="group" aria-label="Objetivo">
                     {GOALS.map((g) => {
-                      const z = g.size();
+                      const Ico = ICON[g.id];
+                      const z = sizeOf(g.id);
                       return (
-                        <button key={g.id} role="radio" aria-checked={goal === g.id} data-on={goal === g.id} onClick={() => setGoal(g.id)}>
-                          {g.label}
-                          <small className="tnum">
-                            {z.w}×{z.h}
-                          </small>
+                        <button key={g.id} data-on={goal === g.id} onClick={() => choose(g.id)} onPointerEnter={() => { setGoal(g.id); setPick(looksFor(g.id)[0].id); }}>
+                          <Ico size={20} />
+                          <b>{g.label}</b>
+                          <span>{g.blurb}</span>
+                          <small className="tnum">{g.id === 'loop' ? `${z.w}×${z.h} · vídeo` : `${z.w}×${z.h}`}</small>
                         </button>
                       );
                     })}
@@ -195,9 +209,9 @@ function Welcome() {
               )}
               {i === 2 && (
                 <motion.div key="2" {...slide}>
-                  <h2 className="ob-h">Começa por aqui</h2>
+                  <h2 className="ob-h">Escolhe a primeira luz</h2>
                   <div className="ob-looks">
-                    {LOOKS.map((l, n) => (
+                    {looks.map((l, n) => (
                       <LookCard key={l.id} look={l} i={n} on={pick === l.id} onPick={() => setPick(l.id)} />
                     ))}
                   </div>
@@ -217,19 +231,14 @@ function Welcome() {
             )}
             <span className="sp" />
             {i === LAST ? (
-              <>
-                <button className="btn sub" onClick={go(false)}>
-                  Explorar
-                </button>
-                <button className="btn solid" onClick={go(true)} autoFocus>
-                  Tour rápido <ArrowRight size={15} />
-                </button>
-              </>
-            ) : (
-              <button className="btn solid" onClick={next} autoFocus>
-                {i === 0 ? 'Começar' : 'Seguinte'} <ArrowRight size={15} />
+              <button className="btn solid" onClick={open} autoFocus>
+                Abrir no estúdio <ArrowRight size={15} />
               </button>
-            )}
+            ) : i === 0 ? (
+              <button className="btn solid" onClick={next} autoFocus>
+                Começar <ArrowRight size={15} />
+              </button>
+            ) : null}
           </div>
         </section>
       </motion.div>
@@ -237,131 +246,77 @@ function Welcome() {
   );
 }
 
-/* ───────────── tour guiado ───────────── */
-type Place = 'right' | 'left' | 'below' | 'center' | 'add';
+/* ───────────── o gesto guiado: um passo para fazer dele teu, outro para exportar ───────────── */
+type Place = 'left' | 'below';
 interface Step {
-  target?: string;
+  target: string;
   place: Place;
-  dim?: boolean;
-  /** último passo: despedida em cartão, com a assinatura */
-  end?: boolean;
   title: string;
   body: string;
-  /** Texto do desafio: o passo avança sozinho quando o utilizador faz isto. */
-  task?: string;
+  task: string;
+  /** o último passo: cumprir → celebração */
+  final?: boolean;
   setup?: () => void;
-  /** Devolve uma função de limpeza; chama advance() quando o utilizador cumprir o desafio. */
-  watch?: (advance: () => void) => () => void;
+  watch: (advance: () => void) => () => void;
 }
 
-const sel = () => useStore.getState().scene.layers;
+const snapLayers = () => JSON.stringify(useStore.getState().scene.layers.map((l) => [l.id, l.p, l.opacity, l.blur, l.blend, l.colors]));
 
-const STEPS: Step[] = [
-  {
-    target: '.stage',
-    place: 'center',
-    dim: true,
-    title: 'A tua tela',
-    body: 'Zoom com a roda do rato. O que vês é o que exportas.',
-  },
-  {
-    target: '.rail .layer-list',
-    place: 'right',
-    dim: true,
-    title: 'Camadas',
-    body: 'A de cima fica por cima. Arrasta para reordenar.',
-  },
-  {
-    target: '.rail .panel-head .btn.solid',
-    place: 'add',
-    title: 'Adiciona uma camada',
-    body: 'Escolhe um tipo.',
-    task: 'Carrega em “Camada”',
-    watch: (advance) => {
-      const n = sel().length;
-      return useStore.subscribe((s) => {
-        if (s.scene.layers.length > n) advance();
-      });
-    },
-  },
-  {
-    target: '.inspector',
-    place: 'left',
-    title: 'Afina',
-    body: 'Mexe nos sliders. Ctrl+Z desfaz.',
-    task: 'Mexe num slider',
-    setup: () => {
-      const l = sel();
-      const st = useStore.getState();
-      if (l.length && !l.some((x) => x.id === st.selectedId)) st.select(l[l.length - 1].id);
-    },
-    watch: (advance) => {
-      const snap = () => {
-        const st = useStore.getState();
-        const l = st.scene.layers.find((x) => x.id === st.selectedId);
-        return l ? JSON.stringify([l.p, l.opacity, l.blur, l.blend]) : '';
-      };
-      const base = snap();
-      return useStore.subscribe(() => {
-        if (snap() !== base) advance();
-      });
-    },
-  },
-  {
-    target: '.palettes',
-    place: 'right',
-    title: 'Cores',
-    body: 'Uma paleta pinta todas as camadas.',
-    task: 'Carrega numa paleta',
-    watch: (advance) => {
-      const snap = () => JSON.stringify(sel().map((l) => l.colors));
-      const base = snap();
-      return useStore.subscribe(() => {
-        if (snap() !== base) advance();
-      });
-    },
-  },
-  {
-    target: '.toolbar .dice',
-    place: 'below',
-    title: 'Sem ideias?',
-    body: 'Compõe uma cena nova. Atalho: R.',
-    task: 'Carrega em “Surpreende-me”',
-    watch: (advance) => {
-      const first = sel()[0]?.id;
-      return useStore.subscribe((s) => {
-        if (s.scene.layers[0]?.id !== first) advance();
-      });
-    },
-  },
-  {
-    target: '[data-tour="size"]',
-    place: 'below',
-    dim: true,
-    title: 'Tamanho e fundo',
-    body: 'Transparente deixa o PNG sem fundo.',
-  },
-  {
+function exportStep(goal: Goal): Step {
+  const info = goalInfo(goal);
+  return {
     target: '.toolbar .split',
     place: 'below',
-    title: 'Exporta',
-    body: 'PNG em qualidade total.',
-    task: 'Carrega em “Exportar PNG”',
+    title: goal === 'loop' ? 'Exporta o loop' : `Exporta o teu ${goal === 'tex' ? 'PSD' : 'PNG'}`,
+    body: goal === 'loop' ? 'Em Exportar › Movimento. O loop fecha sem soluço, em MP4, GIF ou WebM.' : goal === 'tex' ? 'Em Exportar › Photoshop, cada camada fica separada. Ou PNG, se preferires.' : `Em qualidade total, com o tamanho de ${sizeOf(goal).w}×${sizeOf(goal).h}.`,
+    task: `Exporta (${info.output})`,
+    final: true,
     watch: (advance) => {
       const t = useUI.getState().exportDoneAt;
       return useUI.subscribe((s) => {
         if (s.exportDoneAt !== t) advance();
       });
     },
-  },
-  {
-    place: 'center',
-    dim: true,
-    end: true,
-    title: 'Já sabes o essencial',
-    body: '',
-  },
-];
+  };
+}
+
+export function stepsFor(goal: Goal): Step[] {
+  if (goal === 'loop')
+    return [
+      {
+        target: '.insp-tabs button:nth-child(2)',
+        place: 'left',
+        title: 'Põe-no a mexer',
+        body: 'No separador Movimento, cada camada tem a sua onda e a sua fase.',
+        task: 'Abre o Movimento',
+        setup: () => useUI.getState().setInspTab('camada'),
+        watch: (advance) => useUI.subscribe((s) => void (s.inspTab === 'movimento' && advance())),
+      },
+      exportStep(goal),
+    ];
+  return [
+    {
+      target: '.inspector',
+      place: 'left',
+      title: 'Faz dele teu',
+      body: 'Move um dos sliders de cima: são os que mais mudam o resultado. Ctrl+Z desfaz, e R compõe outra cena.',
+      task: 'Move um slider',
+      setup: () => {
+        const st = useStore.getState();
+        const L = st.scene.layers;
+        const pick = L.find((l) => !TYPES[l.type].post && l.type !== 'gradient' && l.type !== 'grain') ?? L[0];
+        if (pick) st.select(pick.id);
+      },
+      watch: (advance) => {
+        const base = snapLayers();
+        return useStore.subscribe(() => {
+          if (snapLayers() !== base) advance();
+        });
+      },
+    },
+    exportStep(goal),
+  ];
+}
 
 const W = 340;
 const PAD = 7;
@@ -386,80 +341,37 @@ function useRect(selector?: string) {
   return r;
 }
 
-function place(p: Place, r: DOMRect | null, h: number, addOpen = false) {
+function place(p: Place, r: DOMRect | null, h: number) {
   const vw = innerWidth;
   const vh = innerHeight;
   const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-  if (p === 'center' || !r) return { left: (vw - W) / 2, top: (vh - h) / 2 - 20 };
-  if (p === 'add') {
-    // menu fechado: o cartão fica colado ao botão; aberto: logo à direita do menu (372px)
-    const left = addOpen ? r.left + 372 + 16 : r.right + 16;
-    return { left: clamp(left, 12, vw - W - 12), top: clamp(addOpen ? r.bottom + 8 : r.top - 4, 64, vh - h - 40) };
-  }
-  if (p === 'right') return { left: Math.min(r.right + 18, vw - W - 12), top: clamp(r.top + 8, 64, vh - h - 40) };
+  if (!r) return { left: (vw - W) / 2, top: (vh - h) / 2 };
   if (p === 'left') return { left: Math.max(12, r.left - W - 18), top: clamp(r.top + 24, 64, vh - h - 40) };
   return { left: clamp(r.right - W, 12, vw - W - 12), top: r.bottom + 16 };
 }
 
-function Farewell({ back, done }: { back: () => void; done: () => void }) {
-  const name = useSettings((s) => s.name.trim());
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Enter' && done();
-    addEventListener('keydown', k);
-    return () => removeEventListener('keydown', k);
-  }, [done]);
-  return (
-    <motion.div className="scrim ob-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-      <motion.div className="ob ob-small" role="dialog" aria-modal="true" aria-label="Fim do tour" initial={{ y: 24, scale: 0.97, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 32 }}>
-        <aside className="ob-art ob-gold">
-          <BrandMark h={96} />
-        </aside>
-        <section className="ob-main">
-          <div className="ob-body">
-            <h2 className="ob-title">Já sabes o essencial{name ? `, ${name}` : ''}.</h2>
-            <ul className="ob-tips">
-              <li>
-                <kbd>Ctrl</kbd> <kbd>S</kbd> guarda o projeto
-              </li>
-              <li>
-                <kbd>?</kbd> mostra os atalhos
-              </li>
-              <li>
-                Rever este tour: <b>Tour</b>, em baixo à direita
-              </li>
-            </ul>
-          </div>
-          <div className="ob-foot">
-            <button className="btn ghost" onClick={back}>
-              Voltar
-            </button>
-            <span className="sp" />
-            <button className="btn sub" onClick={() => { done(); useUI.getState().openExamples(); }}>
-              Ver exemplos
-            </button>
-            <button className="btn solid" onClick={done} autoFocus>
-              Concluir
-            </button>
-          </div>
-          <p className="ob-made">Feito por Silvestre Dourado</p>
-        </section>
-      </motion.div>
-    </motion.div>
-  );
-}
-
-function Tour() {
+function Coach() {
   const step = useOnboarding((s) => s.step);
+  const goal = useOnboarding((s) => s.goal) ?? 'tex';
   const setStep = useOnboarding((s) => s.setStep);
   const finish = useOnboarding((s) => s.finish);
-  const S = STEPS[step];
-  const last = step === STEPS.length - 1;
+  const steps = useMemo(() => stepsFor(goal), [goal]);
+  const S = steps[Math.min(step, steps.length - 1)];
   const rect = useRect(S.target);
-  const addOpen = useUI((s) => s.addOpen);
   const [ok, setOk] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
-  const [h, setH] = useState(220);
-  const next = () => (last ? finish() : setStep(step + 1));
+  const [h, setH] = useState(190);
+
+  const done = () => {
+    const o = useOnboarding.getState();
+    if (S.final) {
+      o.stamp('tExport');
+      o.celebrate();
+    } else if (step + 1 < steps.length) {
+      o.stamp('tGesture');
+      o.setStep(step + 1);
+    } else o.finish();
+  };
 
   useLayoutEffect(() => {
     if (cardRef.current) setH(cardRef.current.offsetHeight);
@@ -469,98 +381,120 @@ function Tour() {
     setOk(false);
     S.setup?.();
     let timer: ReturnType<typeof setTimeout>;
-    const off = S.watch?.(() => {
+    const off = S.watch(() => {
       setOk(true);
-      timer = setTimeout(() => useOnboarding.getState().step === step && next(), 900);
+      timer = setTimeout(() => useOnboarding.getState().step === step && done(), 900);
     });
     return () => {
-      off?.();
+      off();
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
 
   useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') finish();
-    };
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && finish();
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }, [finish]);
 
-  if (S.end) return <Farewell back={() => setStep(step - 1)} done={finish} />;
-
-  const pos = place(S.place, rect, h, addOpen);
-  const showSpot = !!(S.target && rect);
-
+  const pos = place(S.place, rect, h);
   return (
     <div className="tour" aria-live="polite">
-      {showSpot ? (
-        <motion.div
-          className="spot"
-          data-dim={!!S.dim}
-          data-ok={ok}
-          initial={false}
-          animate={{ left: rect!.left - PAD, top: rect!.top - PAD, width: rect!.width + PAD * 2, height: rect!.height + PAD * 2 }}
-          transition={{ type: 'spring', stiffness: 300, damping: 34 }}
-        />
-      ) : (
-        S.dim && <div className="tour-dim" />
-      )}
-      <motion.div
-        ref={cardRef}
-        className="tip"
-        role="dialog"
-        aria-label={S.title}
-        initial={false}
-        animate={{ left: pos.left, top: pos.top }}
-        transition={{ type: 'spring', stiffness: 300, damping: 34 }}
-        style={{ width: W }}
-      >
+      {rect && <motion.div className="spot" data-ok={ok} initial={false} animate={{ left: rect.left - PAD, top: rect.top - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2 }} transition={{ type: 'spring', stiffness: 300, damping: 34 }} />}
+      <motion.div ref={cardRef} className="tip" role="dialog" aria-label={S.title} initial={false} animate={{ left: pos.left, top: pos.top }} transition={{ type: 'spring', stiffness: 300, damping: 34 }} style={{ width: W }}>
         <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={step}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4, transition: { duration: 0.08 } }}
-            transition={{ duration: 0.18 }}
-          >
+          <motion.div key={step} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4, transition: { duration: 0.08 } }} transition={{ duration: 0.18 }}>
             <div className="tip-top">
               <span className="tip-count tnum">
-                {step + 1} / {STEPS.length}
+                {step + 1} / {steps.length}
               </span>
               <button className="btn ghost xs" onClick={finish}>
-                Terminar tour
+                Saltar guia
               </button>
             </div>
             <h3>{S.title}</h3>
             <p>{S.body}</p>
-            {S.task && (
-              <div className="task" data-ok={ok}>
-                <i>{ok ? <Check size={12} strokeWidth={3} /> : null}</i>
-                <span>{ok ? 'Boa!' : S.task}</span>
-              </div>
-            )}
+            <div className="task" data-ok={ok}>
+              <i>{ok ? <Check size={12} strokeWidth={3} /> : null}</i>
+              <span>{ok ? 'Boa!' : S.task}</span>
+            </div>
           </motion.div>
         </AnimatePresence>
-        <div className="tip-foot">
-          <div className="dots" aria-hidden>
-            {STEPS.map((_, i) => (
-              <i key={i} data-on={i === step} data-past={i < step} />
-            ))}
-          </div>
-          <span className="sp" />
-          {step > 0 && (
-            <button className="btn ghost sm" onClick={() => setStep(step - 1)}>
-              Voltar
+        {!ok && (
+          <div className="tip-foot">
+            <span className="sp" />
+            <button className="btn ghost sm" onClick={() => (S.final ? finish() : done())}>
+              {S.final ? 'Agora não' : 'Saltar passo'}
             </button>
-          )}
-          <button className={`btn sm ${S.task && !ok ? 'sub' : 'solid'}`} onClick={next} autoFocus={false}>
-            {last ? 'Concluir' : S.task && !ok ? 'Saltar passo' : 'Seguinte'}
-          </button>
-        </div>
+          </div>
+        )}
       </motion.div>
     </div>
+  );
+}
+
+/* ───────────── a celebração do primeiro export (já inclui dar-lhe nome) ───────────── */
+const SPARKS = Array.from({ length: 22 }, (_, i) => ({ a: (i / 22) * 360 + (i % 3) * 7, d: 70 + (i % 4) * 26, s: 5 + (i % 3) * 3, c: i % 4 }));
+const fmt = (ms: number) => {
+  const s = Math.round(ms / 1000);
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`;
+};
+
+function Celebrate() {
+  const goal = useOnboarding((s) => s.goal);
+  const t0 = useOnboarding((s) => s.t0);
+  const tExport = useOnboarding((s) => s.tExport);
+  const finish = useOnboarding((s) => s.finish);
+  const info = goalInfo(goal);
+  const noun = goal === 'loop' ? 'o teu primeiro loop' : goal === 'cover' ? 'a tua primeira capa' : goal === 'wall' ? 'o teu primeiro wallpaper' : 'a tua primeira textura';
+  const suggestion = useMemo(() => `${info.label} de ${new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'long' }).format(new Date())}`, [info.label]);
+  const [val, setVal] = useState('');
+  const took = t0 && tExport > t0 ? fmt(tExport - t0) : '';
+
+  const close = () => {
+    finish();
+    setTimeout(() => useDiscover.getState().setOpen(true), 350);
+  };
+  const save = () => {
+    const name = (val.trim() || suggestion).slice(0, 60);
+    useStore.getState().setProjectName(name);
+    const saved = useLibrary.getState().saveLook(useStore.getState().scene, name);
+    useStore.getState().toast('success', `“${saved}” guardado na biblioteca`);
+    close();
+  };
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    addEventListener('keydown', k);
+    return () => removeEventListener('keydown', k);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <motion.div className="scrim ob-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <motion.div className="cele" role="dialog" aria-modal="true" aria-label="Primeiro export" initial={{ y: 24, scale: 0.95, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: 10, opacity: 0 }} transition={{ type: 'spring', stiffness: 360, damping: 26 }}>
+        <div className="ob-burst" aria-hidden>
+          {SPARKS.map((p, i) => (
+            <i key={i} data-c={p.c} style={{ ['--a' as string]: `${p.a}deg`, ['--d' as string]: `${p.d}px`, width: p.s, height: p.s }} />
+          ))}
+        </div>
+        <span className="cele-badge" aria-hidden>
+          <Check size={26} strokeWidth={3} />
+        </span>
+        <h2>Fizeste {noun}.</h2>
+        <p>{took ? `Do primeiro clique ao ficheiro: ${took}. ` : ''}Dá-lhe um nome e guardamos o look na biblioteca.</p>
+        <input value={val} maxLength={60} placeholder={suggestion} aria-label="Nome da criação" autoFocus onChange={(e) => setVal(e.target.value)} onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') save(); }} />
+        <div className="cele-act">
+          <button className="btn ghost" onClick={close}>
+            Agora não
+          </button>
+          <button className="btn solid" onClick={save}>
+            Guardar
+          </button>
+        </div>
+        <small>Depois mostramos-te o que mais há para descobrir.</small>
+      </motion.div>
+    </motion.div>
   );
 }
 
@@ -569,7 +503,8 @@ export function Onboarding() {
   return (
     <>
       <AnimatePresence>{mode === 'welcome' && <Welcome key="w" />}</AnimatePresence>
-      {mode === 'tour' && <Tour />}
+      {mode === 'coach' && <Coach />}
+      <AnimatePresence>{mode === 'celebrate' && <Celebrate key="c" />}</AnimatePresence>
     </>
   );
 }

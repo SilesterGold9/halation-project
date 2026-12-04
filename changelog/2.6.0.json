@@ -1,0 +1,13 @@
+{
+  "version": "2.6.0",
+  "date": "2026-12-04",
+  "headline": "Um primeiro minuto novo",
+  "stories": [
+    { "tag": "novo", "title": "Uma abertura que mexe", "body": "A abertura foi reconstruída: uma composição viva feita pelo próprio motor, uma pergunta («O que vais criar?») e os looks certos para a resposta, com o tamanho já pronto." },
+    { "tag": "novo", "title": "Um gesto, não um tour", "body": "Em vez de nove passos, um desafio curto: faz dele teu e exporta. Para loops, abres o Movimento e exportas o vídeo." },
+    { "tag": "novo", "title": "A tua primeira exportação, celebrada", "body": "No primeiro export dás-lhe nome e guardamos o look na biblioteca. Mostramos quanto demoraste, só neste computador." },
+    { "tag": "novo", "title": "Descobre", "body": "Um cartão no rodapé com o que a app faz e ainda não experimentaste. Cada item tem um botão que o abre." },
+    { "tag": "melhor", "title": "A saudação passou a ser útil", "body": "Aparece uma vez por dia, sem tapar nada, com o look de hoje e um botão para o experimentares. Podes desligá-la nas Definições." },
+    { "tag": "corrigido", "title": "Rolar no passo dos looks", "body": "A lista já rola em janelas baixas e os botões ficam sempre visíveis." }
+  ]
+}

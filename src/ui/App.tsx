@@ -11,6 +11,7 @@ import { WhatsNew } from './WhatsNew';
 import { CommandPalette } from './CommandPalette';
 import { Examples } from './Examples';
 import { Settings } from './Settings';
+import { Discover } from './Discover';
 import { Greeting } from './Greeting';
 import { Keepsake } from './Keepsake';
 import { Checklist } from './Checklist';
@@ -242,6 +243,7 @@ export function App() {
         <Greeting />
         <Keepsake />
         <Checklist />
+        <Discover />
         <WhatsNew />
         <CommandPalette />
         <Shortcuts />

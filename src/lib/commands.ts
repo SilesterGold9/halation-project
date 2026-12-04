@@ -1,3 +1,4 @@
+import { useDiscover } from '../ui/Discover';
 import { showGreeting } from '../ui/Greeting';
 import { LOOKS } from '../engine/looks';
 import { LAYER_TYPES } from '../engine/registry';
@@ -59,9 +60,10 @@ export function buildCommands(): Command[] {
     { id: 'start', group: 'Ações', title: 'Começar: looks, exemplos e variações', run: () => ui.openStart('looks') },
     { id: 'examples', group: 'Ajuda', title: 'Ver exemplos e casos de uso', run: () => ui.openExamples() },
     { id: 'settings', group: 'Ajuda', title: 'Definições', keys: `${MOD}+,`, run: () => ui.openSettings() },
-    { id: 'greeting', group: 'Ajuda', title: 'Ver saudação', run: showGreeting },
+    { id: 'greeting', group: 'Ajuda', title: 'Ver o cartão de hoje', run: showGreeting },
     { id: 'perfil', group: 'Ajuda', title: 'Perfil', run: () => ui.openSettings('perfil') },
     { id: 'tour', group: 'Ajuda', title: 'Rever o guia de introdução', run: () => useOnboarding.getState().openWelcome() },
+    { id: 'discover', group: 'Ajuda', title: 'Descobre: o que ainda não experimentaste', run: () => useDiscover.getState().setOpen(true) },
     { id: 'keys', group: 'Ajuda', title: 'Atalhos de teclado', keys: '?', run: () => ui.setHelpOpen(true) },
     { id: 'whatsnew', group: 'Ajuda', title: 'O que há de novo', run: () => useUpdater.getState().openChangelog() },
     { id: 'versions', group: 'Ajuda', title: 'Histórico de versões', run: () => ui.openSettings('novidades') },

@@ -2,11 +2,12 @@ import { AlertCircle, CheckCircle2, Compass, Info, Minus, Plus, ScanLine, X } fr
 import { AnimatePresence, motion } from 'motion/react';
 import { MOD } from '../lib/platform';
 import { useStore } from '../state/store';
-import { useOnboarding } from '../state/onboarding';
+import { useDiscover, useUnfound } from './Discover';
 import { useUI } from '../state/ui';
 import { APP_VERSION, useUpdater } from '../lib/updater';
 
 export function StatusBar() {
+  const unfound = useUnfound();
   const { w, h, transparent, layers } = useStore((s) => s.scene);
   const { zoom, fit, busy, ms } = useUI();
   const setFit = useUI((s) => s.setFit);
@@ -49,8 +50,8 @@ export function StatusBar() {
       <button className="btn ghost xs" data-on={fit} onClick={setFit} title="Ajustar ao ecrã (0)">
         <ScanLine size={13} /> Ajustar
       </button>
-      <button className="btn ghost xs" onClick={() => useOnboarding.getState().openWelcome()} title="Rever o guia de introdução">
-        <Compass size={13} /> Tour
+      <button className="btn ghost xs" onClick={() => useDiscover.setState((d) => ({ open: !d.open }))} title="O que ainda podes descobrir">
+        <Compass size={13} /> Descobre{unfound > 0 && <em className="disc-badge tnum">{unfound}</em>}
       </button>
       <button className="btn ghost xs" onClick={() => setHelp(true)} title="Atalhos (?)">
         <kbd>?</kbd>

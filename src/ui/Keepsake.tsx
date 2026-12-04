@@ -6,15 +6,6 @@ import { useOnboarding } from '../state/onboarding';
 import { useStore } from '../state/store';
 import { useUI } from '../state/ui';
 
-const FIRST = 'halation-first-export';
-const hasFirst = () => {
-  try {
-    return localStorage.getItem(FIRST) === '1';
-  } catch {
-    return true;
-  }
-};
-
 let dismissed = false; // "Agora não" vale até fechar a app (a não ser na 1ª criação)
 
 /**
@@ -35,18 +26,18 @@ export function Keepsake() {
   useEffect(() => {
     return useUI.subscribe((s, prev) => {
       if (s.exportDoneAt === prev.exportDoneAt) return;
-      if (useOnboarding.getState().mode !== null) return;
-      const isFirst = !hasFirst();
-      if (isFirst) {
-        try {
-          localStorage.setItem(FIRST, '1');
-        } catch {
-          /* ignora */
-        }
+      // o primeiro export de sempre tem a sua própria celebração (Onboarding); aqui só os seguintes
+      const o = useOnboarding.getState();
+      if (o.mode !== null) return;
+      if (!o.tExport) {
+        // o primeiro export de sempre: celebração com nome incluído
+        o.stamp('tExport');
+        o.celebrate();
+        return;
       }
       const named = !!useStore.getState().projectName;
-      if (!isFirst && (named || dismissed)) return;
-      setFirst(isFirst);
+      if (named || dismissed) return;
+      setFirst(false);
       setVal(useStore.getState().projectName ?? '');
       setHold(false);
       setOpen(true);

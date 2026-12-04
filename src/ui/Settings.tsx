@@ -11,6 +11,7 @@ import { useStore, type Theme } from '../state/store';
 import { EXPORT_SCALES, useExportPrefs, useUI } from '../state/ui';
 import { SwitchRow } from './controls';
 import { BrandWordmark } from './Brand';
+import { useDiscover } from './Discover';
 import { showGreeting } from './Greeting';
 import { openExternal } from '../lib/platform';
 
@@ -130,7 +131,7 @@ function Panel({ tab }: { tab: Tab }) {
         <Row title="O teu nome" hint="Usado para te cumprimentar. Não sai deste computador.">
           <input className="set-input" value={st.name} maxLength={40} placeholder="Como te chamamos?" onChange={(e) => st.set({ name: e.target.value })} onKeyDown={(e) => e.stopPropagation()} aria-label="O teu nome" />
         </Row>
-        <Row title="Saudação" hint="O cartão que te recebe conforme a hora do dia.">
+        <Row title="Cartão de hoje" hint="Uma vez por dia, o look do dia e um Surpreende-me. Não tapa nada.">
           <button className="btn sub" onClick={() => (ui.closeSettings(), showGreeting())}>Ver agora</button>
         </Row>
         <p className="set-note">Contas, sincronização e a tua biblioteca na nuvem podem vir mais tarde. Por agora tudo fica guardado localmente, no teu computador.</p>
@@ -142,7 +143,7 @@ function Panel({ tab }: { tab: Tab }) {
         <Row title="Tema">
           <Seg<Theme> value={theme} onChange={setTheme} options={[['system', 'Sistema'], ['dark', 'Escuro'], ['light', 'Claro']]} />
         </Row>
-        <SwitchRow c={{ t: 'check', k: 'greet', l: 'Saudação ao abrir', g: '', d: true }} value={st.greeting} onChange={(v) => st.set({ greeting: v })} />
+        <SwitchRow c={{ t: 'check', k: 'greet', l: 'Cartão de hoje ao abrir', g: '', d: true }} value={st.greeting} onChange={(v) => st.set({ greeting: v })} />
         <Row title="Movimento" hint="Reduz ou desliga as animações da interface.">
           <Seg value={st.motion} onChange={(v) => st.set({ motion: v })} options={[['system', 'Normal'], ['reduce', 'Reduzido']]} />
         </Row>
@@ -210,8 +211,8 @@ function Panel({ tab }: { tab: Tab }) {
       <Row title="Introdução" hint="O ecrã de boas-vindas e o ponto de partida.">
         <button className="btn sub" onClick={() => (ui.closeSettings(), onb.openWelcome())}>Rever</button>
       </Row>
-      <Row title="Guia passo a passo" hint="Percorre a interface com setas e destaques.">
-        <button className="btn sub" onClick={() => (ui.closeSettings(), onb.startTour())}>Iniciar</button>
+      <Row title="Descobre" hint="O que a app faz e ainda não experimentaste.">
+        <button className="btn sub" onClick={() => (ui.closeSettings(), useDiscover.getState().setOpen(true))}>Abrir</button>
       </Row>
       <Row title="Primeiros passos" hint={`${prog.done.length} de 5 concluídos`}>
         <button className="btn sub" onClick={() => (prog.resetChecklist(), ui.closeSettings())}>{prog.view === 'hidden' ? 'Mostrar' : 'Recomeçar'}</button>
