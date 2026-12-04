@@ -1,0 +1,37 @@
+{
+  "version": "2.5.0",
+  "date": "2026-12-04",
+  "headline": "Menos ruído, o mesmo poder",
+  "stories": [
+    {
+      "tag": "melhor",
+      "title": "Só o essencial, à vista",
+      "body": "Cada camada mostra primeiro os 3 a 6 controlos que mais mudam o resultado. O resto está em «Mais controlos», a um clique."
+    },
+    {
+      "tag": "novo",
+      "title": "Macros",
+      "body": "Botões como Caos, Escala, Brilho e Turbulência movem vários parâmetros ao mesmo tempo. Dois gestos e já tens outra cena."
+    },
+    {
+      "tag": "melhor",
+      "title": "Camadas por intenção",
+      "body": "O seletor agrupa em Fundos, Formas, Ciência, Texturas, Lente e brilho, Cor e acabamento, e tem pesquisa: escreve «glow» e Enter."
+    },
+    {
+      "tag": "melhor",
+      "title": "Começar num só sítio",
+      "body": "Looks, variações, os teus looks e o Surpreende-me (com modos e cadeados) vivem agora no botão Começar. A barra de cima ficou mais calma."
+    },
+    {
+      "tag": "melhor",
+      "title": "Exportar organizado",
+      "body": "O menu de exportação está dividido em Imagem, Photoshop e Movimento."
+    },
+    {
+      "tag": "melhor",
+      "title": "Preview muito mais rápido",
+      "body": "O anti-banding só é aplicado ao exportar. O preview de uma cena que não mudou passa de 288 ms para 50 ms. Podes voltar a vê-lo no preview em Definições, Exportação."
+    }
+  ]
+}

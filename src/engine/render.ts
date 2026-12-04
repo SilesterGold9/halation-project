@@ -124,5 +124,5 @@ export async function renderScene(target: Surface, scene: Scene, w: number, h: n
     onProgress?.(++done, todo.length);
     if (yieldBetween) await nextFrame();
   }
-  if (scene.dither !== false) ditherPass(ctx, w, h);
+  if (scene.dither !== false && !opts.skipDither) ditherPass(ctx, w, h);
 }

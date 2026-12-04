@@ -80,6 +80,27 @@ export interface Layer {
   p: Params;
   /** Só para camadas de imagem: data URL da imagem importada (já reduzida). */
   src?: string;
+  /** Como esta camada se comporta no Modo Movimento (sem isto: anima como a global). */
+  mo?: LayerMotion;
+}
+
+export type Wave = 'sine' | 'noise' | 'pingpong' | 'ease';
+export interface LayerMotion {
+  /** false = a camada fica parada na animação */
+  on?: boolean;
+  wave?: Wave;
+  /** múltiplo inteiro da velocidade (mantém o loop perfeito) */
+  speed?: number;
+  /** deslocamento no ciclo, 0..1 */
+  phase?: number;
+  /** multiplicador da intensidade global, 0..2 */
+  amount?: number;
+  /** fixa todos os parâmetros de posição */
+  pinPos?: boolean;
+  /** parâmetros fixos (não animam) */
+  pin?: string[];
+  /** ângulos de rotação completa dão voltas inteiras em vez de oscilar */
+  spin?: boolean;
 }
 
 export interface Scene {
@@ -135,5 +156,7 @@ export interface RenderOptions {
   aborted?: () => boolean;
   /** Cede o controlo ao event loop entre camadas, para o worker poder receber cancelamentos. */
   yieldBetween?: boolean;
+  /** Não aplica o dither final (preview rápido; o export aplica-o sempre). */
+  skipDither?: boolean;
   onProgress?: (done: number, total: number) => void;
 }

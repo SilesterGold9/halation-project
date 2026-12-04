@@ -1,4 +1,4 @@
-import { Copy, Dices, RotateCcw, Trash2, WandSparkles } from 'lucide-react';
+import { Copy, Dices, Film, RotateCcw, Trash2, WandSparkles } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useState } from 'react';
 import { BLEND_MODES, TYPES } from '../engine/registry';
@@ -9,6 +9,8 @@ import { TYPE_ICONS } from './icons';
 import { useUI } from '../state/ui';
 import { SelectRow, Section, SliderRow, SwitchRow } from './controls';
 import { TipCard } from './TipCard';
+import { MotionPanel } from './MotionPanel';
+import { ESSENTIALS, MACROS, macroPatch, macroValue } from '../engine/essentials';
 
 const MIX: { opacity: RangeControl; blur: RangeControl; blend: SelectControl } = {
   opacity: { t: 'range', k: 'opacity', l: 'Opacidade', g: 'Mistura', min: 0, max: 1, step: 0.01, d: 1 },
@@ -29,10 +31,11 @@ function Swatches({ id, colors }: { id: string; colors: string[] }) {
   );
 }
 
-export function Inspector() {
+function LayerPane() {
   const L = useStore(selectedLayer);
   const setParam = useStore((s) => s.setParam);
   const patch = useStore((s) => s.patchLayer);
+  const setParams = useStore((s) => s.setParams);
   const reroll = useStore((s) => s.rerollSeed);
   const vary = useStore((s) => s.randomizeLayer);
   const reset = useStore((s) => s.resetLayer);
@@ -42,11 +45,11 @@ export function Inspector() {
 
   if (!L)
     return (
-      <aside className="inspector" aria-label="Propriedades">
+      <div>
         <div className="empty-side">
           <p>Seleciona uma camada para ajustar os seus parâmetros.</p>
         </div>
-      </aside>
+      </div>
     );
 
   const T = TYPES[L.type];
@@ -54,6 +57,13 @@ export function Inspector() {
   const colorCtl = T.params.filter((c) => c.g.startsWith('Cor') && !(c as any).hidden);
   const groups: string[] = [];
   for (const c of T.params) if (!(c as any).hidden && !c.g.startsWith('Cor') && !groups.includes(c.g)) groups.push(c.g);
+
+  const essKeys = ESSENTIALS[L.type] ?? [];
+  const visible = T.params.filter((c) => !(c as any).hidden && !c.g.startsWith('Cor'));
+  const ess = essKeys.map((k) => visible.find((c) => c.k === k)).filter(Boolean) as Control[];
+  const rest = visible.filter((c) => !essKeys.includes(c.k));
+  const restGroups = [...new Set(rest.map((c) => c.g))];
+  const macros = MACROS[L.type] ?? [];
 
   const isOpen = (key: string, def: boolean) => open[key] ?? def;
   const toggle = (key: string, def: boolean) => setOpen((o) => ({ ...o, [key]: !isOpen(key, def) }));
@@ -65,7 +75,7 @@ export function Inspector() {
   };
 
   return (
-    <aside className="inspector" aria-label="Propriedades">
+    <div>
       <motion.div key={L.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
         <TipCard type={L.type} />
         <div className="insp-head">
@@ -97,6 +107,14 @@ export function Inspector() {
           </div>
         </div>
 
+        {ess.length > 0 && (
+          <Section title="Essenciais" open={isOpen('Essenciais', true)} onToggle={() => toggle('Essenciais', true)}>
+            {macros.map((m) => (
+              <SliderRow key={m.id} c={{ t: 'range', k: `macro:${m.id}`, l: m.label, g: '', min: 0, max: 1, step: 0.01, d: 0.5 }} value={macroValue(L, m)} onChange={(v) => setParams(L.id, macroPatch(L, m, v), `macro:${m.id}`)} />
+            ))}
+            {ess.map(renderCtl)}
+          </Section>
+        )}
         {!T.noColors && (
           <Section title="Cores" open={isOpen('Cores', true)} onToggle={() => toggle('Cores', true)}>
             <Swatches id={L.id} colors={L.colors} />
@@ -115,15 +133,50 @@ export function Inspector() {
             <SliderRow c={MIX.blur} value={L.blur} onChange={(v) => patch(L.id, { blur: v }, 'blur')} />
           </Section>
         )}
-        {groups.map((g, i) => {
-          const key = `${L.type}:${g}`;
-          return (
-            <Section key={key} title={g} open={isOpen(key, i === 0)} onToggle={() => toggle(key, i === 0)}>
-              {T.params.filter((c) => c.g === g && !(c as any).hidden).map(renderCtl)}
+        {ess.length > 0 ? (
+          rest.length > 0 && (
+            <Section title="Mais controlos" open={isOpen('Mais', false)} onToggle={() => toggle('Mais', false)}>
+              {restGroups.map((g) => (
+                <div key={g} className="ctl-sub">
+                  <div className="ctl-sub-t">{g}</div>
+                  {rest.filter((c) => c.g === g).map(renderCtl)}
+                </div>
+              ))}
             </Section>
-          );
-        })}
+          )
+        ) : (
+          groups.map((g, i) => {
+            const key = `${L.type}:${g}`;
+            return (
+              <Section key={key} title={g} open={isOpen(key, i === 0)} onToggle={() => toggle(key, i === 0)}>
+                {T.params.filter((c) => c.g === g && !(c as any).hidden).map(renderCtl)}
+              </Section>
+            );
+          })
+        )}
       </motion.div>
+    </div>
+  );
+}
+
+export function Inspector() {
+  const tab = useUI((s) => s.inspTab);
+  const setTab = useUI((s) => s.setInspTab);
+  return (
+    <aside className="inspector" aria-label="Propriedades">
+      <div className="insp-tabs" role="tablist">
+        {(
+          [
+            ['camada', 'Camada'],
+            ['movimento', 'Movimento'],
+          ] as const
+        ).map(([id, label]) => (
+          <button key={id} role="tab" aria-selected={tab === id} data-on={tab === id} onClick={() => setTab(id)}>
+            {id === 'movimento' && <Film size={13} />} {label}
+          </button>
+        ))}
+      </div>
+      {tab === 'camada' ? <LayerPane /> : <MotionPanel />}
     </aside>
   );
 }

@@ -59,3 +59,22 @@ describe('qualidade do "Surpreende-me"', () => {
     writeFileSync(process.env.TRIPPY_SHEET2, sheet.toBuffer('image/png'));
   }, 180000);
 });
+
+describe('dither no preview', () => {
+  it('skipDither salta o dither e o resultado normal mantém-no', async () => {
+    const { newLayer } = await import('../src/engine/scene');
+    const S = 400;
+    const sc: Scene = { ...emptyScene(), w: S, h: S, transparent: false, dither: true, layers: [newLayer('gradient')] };
+    const a = mkCanvas(S, S), b = mkCanvas(S, S);
+    await renderScene(a, sc, S, S, { skipDither: true });
+    await renderScene(b, sc, S, S, {});
+    const da = a.getContext('2d').getImageData(0, 0, S, S).data, db = b.getContext('2d').getImageData(0, 0, S, S).data;
+    let diff = 0;
+    for (let i = 0; i < da.length; i += 4) if (da[i] !== db[i] || da[i + 1] !== db[i + 1] || da[i + 2] !== db[i + 2]) diff++;
+    expect(diff).toBeGreaterThan(1000); // o dither mexe em muitos píxeis
+    const c = mkCanvas(S, S);
+    await renderScene(c, { ...sc, dither: false }, S, S, {});
+    const dc = c.getContext('2d').getImageData(0, 0, S, S).data;
+    expect(Buffer.from(dc).equals(Buffer.from(da))).toBe(true); // sem dither === skipDither
+  });
+});

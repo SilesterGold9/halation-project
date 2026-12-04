@@ -15,6 +15,8 @@ interface Opts {
   /** Preview principal: reaproveita o que não mudou desde o render anterior. */
   cache?: boolean;
   only?: string | null;
+  /** Preview rápido: salta o dither final. */
+  skipDither?: boolean;
   onProgress?: (p: number) => void;
 }
 
@@ -88,7 +90,7 @@ class RenderClient {
       if (useWorker && this.worker) {
         return new Promise<T>((resolve, reject) => {
           this.pending.set(id, { resolve, reject, onProgress: opts.onProgress });
-          this.worker!.postMessage({ type: 'render', id, scene, w, h, png, only: opts.only ?? null, cache: !!opts.cache });
+          this.worker!.postMessage({ type: 'render', id, scene, w, h, png, only: opts.only ?? null, cache: !!opts.cache, skipDither: !!opts.skipDither });
         });
       }
       // fallback: thread principal
@@ -96,6 +98,7 @@ class RenderClient {
       await renderScene(c, scene, w, h, {
         checkpoints: opts.cache ? (this.mainCp ??= newCheckpoints()) : undefined,
         only: opts.only ?? null,
+        skipDither: !!opts.skipDither,
         yieldBetween: true,
         aborted: () => this.cancelledMain.has(id),
         onProgress: (d, t) => opts.onProgress?.(d / t),

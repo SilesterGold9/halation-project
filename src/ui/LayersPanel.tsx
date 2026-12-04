@@ -2,7 +2,8 @@ import { Copy, Dices, Image as ImageIcon, Eye, EyeOff, GripVertical, Plus, Trash
 import { AnimatePresence, Reorder, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { generatePalette, PALETTES } from '../engine/palettes';
-import { LAYER_TYPES } from '../engine/registry';
+import { LAYER_GROUPS } from '../engine/essentials';
+import { LAYER_TYPES, TYPES } from '../engine/registry';
 import type { Layer, LayerTypeId } from '../engine/types';
 import { MOD } from '../lib/platform';
 import { thumb } from '../render/thumbs';
@@ -39,6 +40,22 @@ function AddLayer() {
   const open = useUI((s) => s.addOpen);
   const setOpen = useUI((s) => s.setAddOpen);
   const addLayer = useStore((s) => s.addLayer);
+  const [q, setQ] = useState('');
+  useEffect(() => {
+    if (!open) setQ('');
+  }, [open]);
+  const norm = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const nq = norm(q.trim());
+  const groups = LAYER_GROUPS.map((g) => ({
+    name: g.name,
+    list: g.ids.map((id) => TYPES[id]).filter((T) => T && (!nq || norm(`${T.name} ${T.blurb} ${T.id}`).includes(nq))),
+  })).filter((g) => g.list.length);
+  const flat = groups.flatMap((g) => g.list);
+  const pickType = (T: (typeof LAYER_TYPES)[number]) => {
+    setOpen(false);
+    if (T.id === 'image') importImage();
+    else addLayer(T.id);
+  };
   return (
     <Popover
       open={open}
@@ -52,26 +69,34 @@ function AddLayer() {
       }
     >
       <div className="pop-title">Adicionar camada</div>
-      {[
-        ['Geradores e imagem', LAYER_TYPES.filter((t) => !t.post)],
-        ['Efeitos · atuam sobre tudo o que está por baixo', LAYER_TYPES.filter((t) => t.post)],
-      ].map(([title, list], gi) => (
-        <div key={title as string}>
-          {gi > 0 && <div className="pop-title pop-title-2">{title as string}</div>}
+      <input
+        className="add-search"
+        placeholder="Procura: glow, chrome, 3D…"
+        autoFocus
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === 'Enter' && flat[0]) pickType(flat[0]);
+        }}
+        aria-label="Procurar camada"
+      />
+      {groups.map(({ name, list }, gi) => (
+        <div key={name} className="add-group">
+          <div className="pop-title pop-title-2">
+            {name}
+            {name === 'Lente e brilho' || name === 'Cor e acabamento' ? ' · atuam sobre o que está por baixo' : ''}
+          </div>
           <div className="type-grid">
-            {(list as typeof LAYER_TYPES).map((T, i) => (
+            {list.map((T, i) => (
               <motion.button
                 key={T.id}
                 className="type-card"
                 title={T.blurb}
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.015 * (i + gi * 9), duration: 0.18 }}
-                onClick={() => {
-                  setOpen(false);
-                  if (T.id === 'image') importImage();
-                  else addLayer(T.id);
-                }}
+                transition={{ delay: 0.012 * (i + gi * 3), duration: 0.16 }}
+                onClick={() => pickType(T)}
               >
                 {T.id === 'image' ? <span className="thumb thumb-ico"><TYPE_ICONS.image size={22} /></span> : <Thumb type={T.id} />}
                 <span>{T.name}</span>
@@ -80,6 +105,7 @@ function AddLayer() {
           </div>
         </div>
       ))}
+      {!groups.length && <p className="pop-foot">Nenhuma camada com «{q}».</p>}
       <p className="pop-foot">Entra por cima da camada selecionada. Os efeitos aplicam-se a tudo o que fica por baixo deles.</p>
     </Popover>
   );

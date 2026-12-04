@@ -97,6 +97,8 @@ function Panel({ tab }: { tab: Tab }) {
         </Row>
         <SwitchRow c={{ t: 'check', k: 'dither', l: 'Anti-banding', g: '', d: true }} value={dither} onChange={(v) => setCanvas({ dither: v })} />
         <small className="set-sub">Suaviza degradés escuros para não aparecerem degraus no Photoshop.</small>
+        <SwitchRow c={{ t: 'check', k: 'pdither', l: 'Mostrar o anti-banding no preview', g: '', d: false }} value={st.previewDither} onChange={(v) => st.set({ previewDither: v })} />
+        <small className="set-sub">Desligado, o preview é bem mais rápido; o ficheiro exportado leva sempre o anti-banding.</small>
         <SwitchRow c={{ t: 'check', k: 'tag', l: 'Incorporar perfil de cor sRGB', g: '', d: true }} value={st.tagProfile} onChange={(v) => st.set({ tagProfile: v })} />
         <small className="set-sub">Garante que as cores do PNG abrem iguais no Photoshop e no Photocraft.</small>
       </>

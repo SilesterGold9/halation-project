@@ -1,5 +1,19 @@
 import { create } from 'zustand';
 import { defaultMotion, type Motion } from '../engine/motion';
+import type { Locks, ShuffleMode } from '../engine/shuffle';
+
+const SH_KEY = 'halation.shuffle.prefs';
+const loadShuffle = (): { mode: ShuffleMode; locks: Locks } => {
+  const d = { mode: 'novo' as ShuffleMode, locks: { pal: false, hero: false, bg: false } };
+  try {
+    const r = JSON.parse(localStorage.getItem(SH_KEY) || '{}');
+    if (['novo', 'puro', 'perto'].includes(r.mode)) d.mode = r.mode;
+    if (r.locks) d.locks = { pal: !!r.locks.pal, hero: !!r.locks.hero, bg: !!r.locks.bg };
+  } catch {
+    /* ignora */
+  }
+  return d;
+};
 
 export interface Ask {
   title: string;
@@ -14,13 +28,22 @@ interface UI {
   /** Pré-visualização temporária (não entra no histórico): ex. a opção de mistura sob o rato */
   preview: { id: string; blend?: string; p?: Record<string, any> } | null;
   setPreview: (p: UI['preview']) => void;
+  shuffle: { mode: ShuffleMode; locks: Locks };
+  setShuffle: (p: { mode?: ShuffleMode; locks?: Partial<Locks> }) => void;
   handles: boolean;
   setHandles: (v: boolean) => void;
-  motionOpen: boolean;
+  /** Aba do painel da direita. */
+  mexp: { fmt: 'gif' | 'mp4' | 'webm' | 'png'; size: string };
+  setMexp: (p: Partial<UI['mexp']>) => void;
+  inspTab: 'camada' | 'movimento';
+  setInspTab: (t: 'camada' | 'movimento') => void;
   openMotion: () => void;
-  closeMotion: () => void;
   motion: Motion;
   setMotion: (m: Partial<Motion>) => void;
+  startOpen: boolean;
+  startTab: 'looks' | 'surp' | 'mine' | 'var';
+  openStart: (tab?: UI['startTab']) => void;
+  setStartOpen: (o: boolean) => void;
   examplesOpen: boolean;
   openExamples: () => void;
   closeExamples: () => void;
@@ -70,13 +93,30 @@ export const ZOOM_MAX = 8;
 export const useUI = create<UI>((set, get) => ({
   preview: null,
   setPreview: (preview) => set({ preview }),
+  shuffle: loadShuffle(),
+  setShuffle: (p) =>
+    set((s) => {
+      const shuffle = { mode: p.mode ?? s.shuffle.mode, locks: { ...s.shuffle.locks, ...p.locks } };
+      try {
+        localStorage.setItem(SH_KEY, JSON.stringify(shuffle));
+      } catch {
+        /* ignora */
+      }
+      return { shuffle };
+    }),
   handles: true,
   setHandles: (handles) => set({ handles }),
-  motionOpen: false,
-  openMotion: () => set({ motionOpen: true }),
-  closeMotion: () => set({ motionOpen: false }),
+  mexp: { fmt: 'mp4', size: '1080' },
+  setMexp: (p) => set((s) => ({ mexp: { ...s.mexp, ...p } })),
+  inspTab: 'camada',
+  setInspTab: (inspTab) => set({ inspTab }),
+  openMotion: () => set({ inspTab: 'movimento' }),
   motion: defaultMotion,
   setMotion: (m) => set((s) => ({ motion: { ...s.motion, ...m } })),
+  startOpen: false,
+  startTab: 'looks',
+  openStart: (tab) => set((s) => ({ startOpen: true, startTab: tab ?? s.startTab })),
+  setStartOpen: (startOpen) => set({ startOpen }),
   examplesOpen: false,
   openExamples: () => set({ examplesOpen: true }),
   closeExamples: () => set({ examplesOpen: false }),

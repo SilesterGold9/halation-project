@@ -9,6 +9,7 @@ import { renderer } from '../render/client';
 import { useUI } from '../state/ui';
 import { useStore } from '../state/store';
 import { Popover } from './Popover';
+import { ShufflePanel } from './ShufflePanel';
 
 const N = 200;
 const cache = new Map<string, Promise<ImageBitmap>>();
@@ -67,8 +68,10 @@ export function Tile({ scene, id, label, onPick, sel, onSel, onDel, size }: { si
 }
 
 export function Gallery() {
-  const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<'looks' | 'mine' | 'var'>('looks');
+  const open = useUI((s) => s.startOpen);
+  const setOpen = useUI((s) => s.setStartOpen);
+  const tab = useUI((s) => s.startTab);
+  const setTab = (t: 'looks' | 'surp' | 'mine' | 'var') => useUI.setState({ startTab: t });
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const mine = useLibrary((s) => s.looks);
   const saveLook = useLibrary((s) => s.saveLook);
@@ -97,14 +100,17 @@ export function Gallery() {
       align="start"
       className="gal-pop"
       trigger={
-        <button className="btn sub" onClick={() => setOpen(!open)} aria-expanded={open} title="Looks e variações">
-          <LayoutGrid size={15} /> Looks
+        <button className="btn sub" onClick={() => setOpen(!open)} aria-expanded={open} title="Looks, exemplos, variações e o Surpreende-me">
+          <LayoutGrid size={15} /> Começar
         </button>
       }
     >
       <div className="seg" role="tablist">
         <button role="tab" aria-selected={tab === 'looks'} data-on={tab === 'looks'} onClick={() => setTab('looks')}>
           Looks
+        </button>
+        <button role="tab" aria-selected={tab === 'surp'} data-on={tab === 'surp'} onClick={() => setTab('surp')}>
+          Surpreende
         </button>
         <button role="tab" aria-selected={tab === 'mine'} data-on={tab === 'mine'} onClick={() => setTab('mine')}>
           Meus
@@ -113,9 +119,11 @@ export function Gallery() {
           Variações
         </button>
       </div>
-      {tab === 'looks' ? (
+      {tab === 'surp' ? (
+        <ShufflePanel onDone={() => setOpen(false)} />
+      ) : tab === 'looks' ? (
         <>
-        <button className="btn ghost sm" onClick={() => useUI.getState().openExamples()}>Ver exemplos e casos de uso →</button>
+        <button className="btn ghost sm" onClick={() => useUI.getState().openExamples()}>Para quê? Capas, stories, wallpapers →</button>
         <div className="gal-grid">
           {LOOKS.map((l) => (
             <Tile key={l.id} id={`look:${l.id}`} scene={l.build()} label={l.name} onPick={() => apply(l.build())} />

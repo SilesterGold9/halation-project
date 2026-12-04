@@ -26,6 +26,7 @@ ctx.onmessage = async (e: MessageEvent) => {
     await renderScene(c, m.scene, m.w, m.h, {
       checkpoints: m.cache ? checkpoints : undefined,
       only: m.only,
+      skipDither: !!m.skipDither,
       yieldBetween: true,
       aborted: () => cancelled.has(m.id),
       onProgress: (done, total) => ctx.postMessage({ type: 'progress', id: m.id, done, total }),

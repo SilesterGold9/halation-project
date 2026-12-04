@@ -1,5 +1,5 @@
 import logo from '../assets/logo.png';
-import { Compass, Dices, Plus } from 'lucide-react';
+import { Compass, Dices, LayoutGrid, Plus } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { surprise } from '../lib/actions';
@@ -10,6 +10,7 @@ import { Aborted, renderer } from '../render/client';
 import { useOnboarding } from '../state/onboarding';
 import { useStore } from '../state/store';
 import { useUI } from '../state/ui';
+import { useSettings } from '../state/settings';
 
 const PAD = 64;
 
@@ -57,6 +58,7 @@ export function Stage() {
   const z = fit ? fitZoom : zoom;
 
   /* ---- resolução do preview: acompanha o zoom (nítido ao ampliar) mas nunca passa de 1600 px ---- */
+  const previewDither = useSettings((s) => s.previewDither);
   const dpr = typeof devicePixelRatio === 'number' ? devicePixelRatio : 1;
   const long = Math.max(scene.w, scene.h);
   const want = Math.min(1600, Math.max(480, Math.ceil((long * z * dpr) / 200) * 200));
@@ -86,7 +88,7 @@ export function Stage() {
     const t0 = performance.now();
     const busyTimer = setTimeout(() => token.current === my && useUI.getState().setBusy(true), 120);
     const refine = draft ? setTimeout(() => { draftRef.current = false; setTick((n) => n + 1); }, 220) : 0;
-    const job = renderer.bitmap(scene, pw, ph, { cache: true });
+    const job = renderer.bitmap(scene, pw, ph, { cache: true, skipDither: !previewDither });
     job.promise
       .then((bm) => {
         if (token.current !== my) return bm.close();
@@ -116,7 +118,7 @@ export function Stage() {
       clearTimeout(refine);
       job.cancel();
     };
-  }, [scene, pw, ph, empty, toast, tick]);
+  }, [scene, pw, ph, empty, toast, tick, previewDither]);
 
   /* ---- zoom com a roda (para o cursor) e pinch ---- */
   useEffect(() => {
@@ -208,6 +210,9 @@ export function Stage() {
             <div className="empty-acts">
               <button className="btn solid" onClick={surprise}>
                 <Dices size={16} /> Surpreende-me
+              </button>
+              <button className="btn sub" onClick={() => useUI.getState().openStart('looks')}>
+                <LayoutGrid size={16} /> Começar de um look
               </button>
               <button className="btn sub" onClick={() => useUI.getState().setAddOpen(true)}>
                 <Plus size={16} /> Adicionar camada

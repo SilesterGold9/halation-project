@@ -1,5 +1,5 @@
 import logo from '../assets/logo.png';
-import { Settings as SettingsIcon, Sparkles, Check, ChevronDown, Clipboard, Dices, FolderOpen, Frame, ImageDown, Layers2, Monitor, Moon, Redo2, Save, Sun, Trash2, Undo2, X, Download, ArrowLeftRight, Film } from 'lucide-react';
+import { Settings as SettingsIcon, Sparkles, Check, ChevronDown, Clipboard, Dices, FolderOpen, Frame, ImageDown, Layers2, Redo2, Save, Trash2, Undo2, X, Download, ArrowLeftRight, Film } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { estimateRamMB, fmtRam, ramBudgetMB } from '../engine/memory';
@@ -155,29 +155,6 @@ function CanvasMenu() {
   );
 }
 
-const THEMES: { id: Theme; icon: typeof Sun; label: string }[] = [
-  { id: 'system', icon: Monitor, label: 'Sistema' },
-  { id: 'dark', icon: Moon, label: 'Escuro' },
-  { id: 'light', icon: Sun, label: 'Claro' },
-];
-
-function ThemeButton() {
-  const theme = useStore((s) => s.theme);
-  const setTheme = useStore((s) => s.setTheme);
-  const i = THEMES.findIndex((t) => t.id === theme);
-  const cur = THEMES[i];
-  const next = THEMES[(i + 1) % THEMES.length];
-  const Icon = cur.icon;
-  return (
-    <button className="btn icon" onClick={() => setTheme(next.id)} title={`Tema: ${cur.label} (clica para ${next.label})`} aria-label={`Tema: ${cur.label}`}>
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.span key={cur.id} initial={{ rotate: -50, opacity: 0, scale: 0.7 }} animate={{ rotate: 0, opacity: 1, scale: 1 }} exit={{ rotate: 50, opacity: 0, scale: 0.7 }} transition={{ duration: 0.14 }} className="ico-swap">
-          <Icon size={16} />
-        </motion.span>
-      </AnimatePresence>
-    </button>
-  );
-}
 
 function ProjectMenu() {
   const [open, setOpen] = useState(false);
@@ -285,23 +262,31 @@ function ExportButton() {
           </button>
         }
       >
+        <div className="menu-label">Imagem</div>
         <button className="menu-item" disabled={!hasLayers} onClick={run({})}>
           <ImageDown size={15} /> Exportar tudo <kbd>{MOD}+E</kbd>
         </button>
         <button className="menu-item" disabled={!selected} onClick={run({ onlySelected: true })}>
           <Layers2 size={15} /> Só a camada selecionada
         </button>
-        <button className="menu-item" disabled={!hasLayers} onClick={run({ layers: true })} title="Um PNG transparente por camada geradora, para montares no Photoshop">
-          <Layers2 size={15} /> Camadas separadas…
+        <button className="menu-item" disabled={!hasLayers} onClick={run({ clipboard: true })}>
+          <Clipboard size={15} /> Copiar imagem <kbd>{MOD}+⇧+C</kbd>
         </button>
+        <div className="pop-sep" />
+        <div className="menu-label">Photoshop</div>
         <button className="menu-item" disabled={!hasLayers} onClick={() => { setMenu(false); exportPsd(); }} title="Um ficheiro Photoshop com uma camada por gerador, com a mistura e a opacidade certas">
           <Layers2 size={15} /> PSD com camadas
         </button>
-        <button className="menu-item" disabled={!hasLayers} onClick={() => { setMenu(false); useUI.getState().openMotion(); }} title="Um loop animado em MP4, WebM, GIF ou sequência PNG">
-          <Film size={15} /> Animação (loop)…
+        <button className="menu-item" disabled={!hasLayers} onClick={run({ layers: true })} title="Um PNG transparente por camada geradora, para montares no Photoshop">
+          <Layers2 size={15} /> PNGs separados por camada…
         </button>
         <button className="menu-item" onClick={() => { setMenu(false); exportGrainOverlay(); }} title="Cinzento 50% com grão, para usar em Overlay ou Soft light">
           <Sparkles size={15} /> Overlay de grão
+        </button>
+        <div className="pop-sep" />
+        <div className="menu-label">Movimento</div>
+        <button className="menu-item" disabled={!hasLayers} onClick={() => { setMenu(false); useUI.getState().openMotion(); }} title="Um loop animado em MP4, WebM, GIF ou sequência PNG">
+          <Film size={15} /> Animação (loop)…
         </button>
         <div className="pop-sep" />
         <div className="menu-label">Escala · <span className="tnum">{Math.round(sc.w * scale)} × {Math.round(sc.h * scale)}</span></div>
@@ -312,10 +297,6 @@ function ExportButton() {
             </button>
           ))}
         </div>
-        <div className="pop-sep" />
-        <button className="menu-item" disabled={!hasLayers} onClick={run({ clipboard: true })}>
-          <Clipboard size={15} /> Copiar imagem <kbd>{MOD}+⇧+C</kbd>
-        </button>
       </Popover>
     </div>
   );
@@ -381,7 +362,6 @@ export function Toolbar() {
       <Gallery />
       <span className="sp" />
       <CanvasMenu />
-      <ThemeButton />
       <button className="btn icon" onClick={() => useUI.getState().openSettings()} aria-label="Definições" title="Definições (Ctrl+,)">
         <SettingsIcon size={16} />
       </button>
