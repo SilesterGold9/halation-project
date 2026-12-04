@@ -16,6 +16,7 @@ const RUN: Record<DiscoverId, () => void> = {
   motion: () => useUI.getState().openMotion(),
   looks: () => useUI.getState().openStart('looks'),
   palette: () => useUI.getState().setPaletteOpen(true),
+  formats: () => useUI.getState().setFormatsOpen(true),
   cases: () => useUI.getState().openExamples(),
 };
 

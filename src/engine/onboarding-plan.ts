@@ -43,6 +43,7 @@ export const DISCOVER = [
   { id: 'motion', title: 'Põe tudo a mexer', body: 'Cada camada tem a sua onda e a sua fase. Exporta um loop perfeito em MP4, GIF ou WebM.', cta: 'Abre o Movimento' },
   { id: 'looks', title: 'Looks, variações e os teus', body: 'Um só sítio para começares: looks prontos, variações do que tens e a tua biblioteca.', cta: 'Abre o Começar' },
   { id: 'palette', title: 'Tudo a um atalho', body: 'Ctrl+K encontra qualquer ação, camada ou definição. Escreve «glow» e Enter.', cta: 'Abre a paleta' },
+  { id: 'formats', title: 'Vários formatos de uma vez', body: 'Wallpaper, story e quadrado do mesmo projeto, cada um reenquadrado, numa só exportação.', cta: 'Exportar formatos' },
   { id: 'cases', title: 'Para quê? Exemplos', body: 'Capas, stories e wallpapers feitos aqui, com o tamanho certo à primeira.', cta: 'Ver exemplos' },
 ] as const;
 export type DiscoverId = (typeof DISCOVER)[number]['id'];

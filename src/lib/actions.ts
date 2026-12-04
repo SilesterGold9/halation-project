@@ -141,6 +141,44 @@ export async function exportScenes(scenes: Scene[], base: string) {
   }
 }
 
+/** Exporta a mesma cena em vários formatos de uma vez (cada um reenquadrado), PNGs numa pasta. */
+export async function exportFormats(sizes: { name: string; w: number; h: number }[]) {
+  const st = useStore.getState();
+  if (st.exporting || !sizes.length) return;
+  if (!st.scene.layers.length) return st.toast('info', 'Adiciona uma camada antes de exportar.');
+  const cur = st.scene;
+  const base = baseName();
+  const slug = (n: string) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || 'formato';
+  let shrunk = 0;
+  try {
+    const files: { name: string; blob: Blob }[] = [];
+    for (let i = 0; i < sizes.length; i++) {
+      const z = sizes[i];
+      let w = Math.max(64, Math.min(8192, z.w)),
+        h = Math.max(64, Math.min(8192, z.h));
+      const fit = fitSize({ ...cur, w, h }, ramBudgetMB());
+      if (fit.w < w) {
+        ({ w, h } = fit);
+        shrunk++;
+      }
+      st.setExporting({ label: `Formato ${i + 1}/${sizes.length} · ${z.name}`, progress: i / sizes.length });
+      job = renderer.png({ ...cur, w: z.w, h: z.h }, w, h);
+      files.push({ name: `${base}-${slug(z.name)}-${w}x${h}.png`, blob: await tagSrgb(await job.promise) });
+    }
+    const res = await saveFiles(files);
+    if (res.status === 'saved') {
+      st.toast('success', `${files.length} formatos guardados em ${res.where}${shrunk ? ` · ${shrunk} reduzido(s) por falta de RAM` : ''}`, reveal(res.first));
+      useUI.getState().markExported();
+    }
+  } catch (e) {
+    if (e instanceof Aborted) st.toast('info', 'Exportação cancelada.');
+    else st.toast('error', friendly(e));
+  } finally {
+    job = null;
+    st.setExporting(null);
+  }
+}
+
 /** Overlay de grão: cinzento 50% com o grão da cena (ou um por defeito), para Overlay / Soft light no Photoshop. */
 /** Exporta um PSD com uma camada por gerador (nome, opacidade e mistura preservados). */
 export async function exportPsd() {

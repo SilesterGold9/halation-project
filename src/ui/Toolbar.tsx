@@ -269,6 +269,9 @@ function ExportButton() {
         <button className="menu-item" disabled={!selected} onClick={run({ onlySelected: true })}>
           <Layers2 size={15} /> Só a camada selecionada
         </button>
+        <button className="menu-item" disabled={!hasLayers} onClick={() => { setMenu(false); useUI.getState().setFormatsOpen(true); }} title="Wallpaper, story, quadrado… todos de uma vez, cada um reenquadrado">
+          <Frame size={15} /> Vários formatos…
+        </button>
         <button className="menu-item" disabled={!hasLayers} onClick={run({ clipboard: true })}>
           <Clipboard size={15} /> Copiar imagem <kbd>{MOD}+⇧+C</kbd>
         </button>

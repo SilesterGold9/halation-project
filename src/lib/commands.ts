@@ -58,6 +58,7 @@ export function buildCommands(): Command[] {
     },
     { id: 'motion', group: 'Ações', title: 'Movimento: exportar animação (MP4, GIF, WebM)', enabled: has, run: () => ui.openMotion() },
     { id: 'start', group: 'Ações', title: 'Começar: looks, exemplos e variações', run: () => ui.openStart('looks') },
+    { id: 'formats', group: 'Ações', title: 'Exportar em vários formatos…', run: () => ui.setFormatsOpen(true) },
     { id: 'examples', group: 'Ajuda', title: 'Ver exemplos e casos de uso', run: () => ui.openExamples() },
     { id: 'settings', group: 'Ajuda', title: 'Definições', keys: `${MOD}+,`, run: () => ui.openSettings() },
     { id: 'greeting', group: 'Ajuda', title: 'Ver o cartão de hoje', run: showGreeting },

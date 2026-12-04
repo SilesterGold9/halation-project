@@ -1,0 +1,10 @@
+{
+  "version": "2.7.0",
+  "date": "2026-12-04",
+  "headline": "Um projeto, vários formatos",
+  "stories": [
+    { "tag": "novo", "title": "Exportar vários formatos", "body": "Em Exportar › Vários formatos, escolhes wallpaper, story, quadrado, capa… e saem todos de uma vez, numa pasta. Cada tamanho mostra, antes, como a cena fica reenquadrada." },
+    { "tag": "melhor", "title": "Lembra-se da tua escolha", "body": "Os formatos que marcaste ficam marcados da próxima vez. À primeira, vêm o teu ecrã, Stories e Quadrado 2K." },
+    { "tag": "novo", "title": "Descobre e paleta de comandos", "body": "«Vários formatos» também está no Descobre e em Ctrl+K." }
+  ]
+}
