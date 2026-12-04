@@ -1,7 +1,7 @@
 {
   "name": "halation",
   "private": true,
-  "version": "2.5.0",
+  "version": "2.5.1",
   "type": "module",
   "description": "Gerador offline de fundos, texturas e renders com luz de película, exportação PNG transparente.",
   "scripts": {

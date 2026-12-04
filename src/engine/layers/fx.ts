@@ -1,4 +1,4 @@
-import { blurSurface } from '../blur';
+import { blurFast } from '../blur';
 import { CHK, group, NC, R, SEL } from '../controls';
 import type { Ctx, DrawFn, Layer, LayerTypeDef } from '../types';
 import { clamp, makeLUT, makeNoise, makeSurface, mulberry, smoothstep, TAU, ctx2d, useCols } from '../util';
@@ -23,6 +23,14 @@ function sampleRGBA(d: Uint8ClampedArray, w: number, h: number, x: number, y: nu
     w10 = fx * (1 - fy),
     w01 = (1 - fx) * fy,
     w11 = fx * fy;
+  // caminho rápido: os 4 vizinhos opacos (o caso comum) não precisam de pesos de alfa
+  if (d[i00 + 3] + d[i10 + 3] + d[i01 + 3] + d[i11 + 3] === 1020) {
+    out[0] = d[i00] * w00 + d[i10] * w10 + d[i01] * w01 + d[i11] * w11;
+    out[1] = d[i00 + 1] * w00 + d[i10 + 1] * w10 + d[i01 + 1] * w01 + d[i11 + 1] * w11;
+    out[2] = d[i00 + 2] * w00 + d[i10 + 2] * w10 + d[i01 + 2] * w01 + d[i11 + 2] * w11;
+    out[3] = 255;
+    return;
+  }
   const a00 = d[i00 + 3] * w00,
     a10 = d[i10 + 3] * w10,
     a01 = d[i01 + 3] * w01,
@@ -105,8 +113,14 @@ const drawAberration: DrawFn = (ctx, w, h, L, S) => {
       if (radial) {
         const rx = x - cx,
           ry = y - cy;
-        const r = Math.hypot(rx, ry) || 1;
+        const r = Math.sqrt(rx * rx + ry * ry) || 1;
         k = smoothstep(clear, 1, r / R0);
+        // dentro do «centro limpo» não há deslocamento: copia o píxel
+        if (k <= 0) {
+          const o = (y * w + x) * 4;
+          od[o] = sd[o]; od[o + 1] = sd[o + 1]; od[o + 2] = sd[o + 2]; od[o + 3] = sd[o + 3];
+          continue;
+        }
         dx = (rx / r) * amt * k;
         dy = (ry / r) * amt * k;
       } else {
@@ -277,7 +291,7 @@ const bloomPass = (src: Ctx, ctx: Ctx, w: number, h: number, L: Layer, S: number
   const glow = makeSurface(w, h);
   const gctx = ctx2d(glow);
   gctx.putImageData(img, 0, 0);
-  blurSurface(glow, w, h, p.radius * S);
+  blurFast(glow, w, h, p.radius * S);
   ctx.save();
   ctx.globalCompositeOperation = p.mode === 'add' ? 'lighter' : 'screen';
   let left = p.intensity;
@@ -339,8 +353,8 @@ const halationPass = (src: Ctx, ctx: Ctx, w: number, h: number, L: Layer, S: num
   ctx2d(wide).putImageData(img, 0, 0);
   const core = makeSurface(w, h);
   ctx2d(core).drawImage(wide as CanvasImageSource, 0, 0);
-  blurSurface(wide, w, h, p.radius * S);
-  blurSurface(core, w, h, p.radius * S * 0.4);
+  blurFast(wide, w, h, p.radius * S);
+  blurFast(core, w, h, p.radius * S * 0.4);
   ctx.save();
   ctx.globalCompositeOperation = 'screen';
   ctx.globalAlpha = Math.min(1, p.intensity);

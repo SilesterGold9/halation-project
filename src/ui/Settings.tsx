@@ -1,6 +1,7 @@
-import { BookOpen, Check, Download, Heart, Palette, RefreshCw, Sparkles, User, X } from 'lucide-react';
+import { Activity, BookOpen, Check, Download, Heart, Palette, RefreshCw, Sparkles, User, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { diagToText, runDiagnostic, type DiagResult } from '../lib/diagnostic';
 import { RELEASES } from '../lib/changelog';
 import { APP_VERSION, useUpdater } from '../lib/updater';
 import { useOnboarding } from '../state/onboarding';
@@ -13,13 +14,14 @@ import { BrandWordmark } from './Brand';
 import { showGreeting } from './Greeting';
 import { openExternal } from '../lib/platform';
 
-type Tab = 'perfil' | 'aparencia' | 'exportacao' | 'novidades' | 'ajuda' | 'sobre';
+type Tab = 'perfil' | 'aparencia' | 'exportacao' | 'novidades' | 'ajuda' | 'diagnostico' | 'sobre';
 const TABS: { id: Tab; label: string; icon: typeof User }[] = [
   { id: 'perfil', label: 'Perfil', icon: User },
   { id: 'aparencia', label: 'Aparência', icon: Palette },
   { id: 'exportacao', label: 'Exportação', icon: Download },
   { id: 'novidades', label: 'Novidades', icon: Sparkles },
   { id: 'ajuda', label: 'Ajuda', icon: BookOpen },
+  { id: 'diagnostico', label: 'Diagnóstico', icon: Activity },
   { id: 'sobre', label: 'Sobre', icon: Heart },
 ];
 
@@ -43,6 +45,63 @@ const Row = ({ title, hint, children }: { title: string; hint?: string; children
     <div className="set-ctl">{children}</div>
   </div>
 );
+
+function Diagnostic() {
+  const [res, setRes] = useState<DiagResult | null>(null);
+  const [run, setRun] = useState<{ p: number; label: string } | null>(null);
+  const stop = useRef(false);
+  const toast = useStore((s) => s.toast);
+  useEffect(() => () => void (stop.current = true), []);
+  const start = async () => {
+    stop.current = false;
+    setRes(null);
+    setRun({ p: 0, label: 'A preparar' });
+    try {
+      setRes(await runDiagnostic((p, label) => setRun({ p, label }), () => stop.current));
+    } finally {
+      setRun(null);
+    }
+  };
+  const slow = res ? [...res.rows].sort((a, b) => b.ms1024 - a.ms1024).slice(0, 6) : [];
+  return (
+    <>
+      <p className="set-note">Mede o tempo de cada tipo de camada neste computador, com o mesmo motor que desenha o teu preview. Demora cerca de um minuto e podes copiar o resultado para o enviares.</p>
+      <div className="mo-foot" style={{ justifyContent: 'flex-start', gap: 10 }}>
+        <button className="btn solid" disabled={!!run} onClick={start}>
+          <Activity size={15} /> {run ? `${Math.round(run.p * 100)}% · ${run.label}` : res ? 'Medir outra vez' : 'Medir agora'}
+        </button>
+        {run && <button className="btn ghost" onClick={() => (stop.current = true)}>Parar</button>}
+        {res && !run && (
+          <button className="btn sub" onClick={() => navigator.clipboard.writeText(diagToText(res)).then(() => toast('success', 'Resultado copiado.'), () => toast('error', 'Não consegui copiar.'))}>
+            Copiar resultado
+          </button>
+        )}
+      </div>
+      {res && (
+        <>
+          <ul className="rel-list" style={{ marginTop: 14 }}>
+            {res.header.map((l) => (
+              <li key={l}>
+                <small>{l}</small>
+              </li>
+            ))}
+          </ul>
+          <div className="pop-title" style={{ marginTop: 14 }}>As mais lentas a 1024 px</div>
+          <ul className="rel-list">
+            {slow.map((r) => (
+              <li key={r.id}>
+                <div>
+                  <b>{r.name}</b>
+                  <small className="tnum">{r.ms512} ms a 512 px · {r.ms1024} ms a 1024 px</small>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </>
+  );
+}
 
 function Panel({ tab }: { tab: Tab }) {
   const st = useSettings();
@@ -131,6 +190,7 @@ function Panel({ tab }: { tab: Tab }) {
       </>
     );
   }
+  if (tab === 'diagnostico') return <Diagnostic />;
   if (tab === 'sobre')
     return (
       <div className="about">

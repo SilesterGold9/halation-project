@@ -1,4 +1,4 @@
-import { writePsd, type BlendMode, type Layer as PsdLayer } from 'ag-psd';
+import type { BlendMode, Layer as PsdLayer } from 'ag-psd';
 import { TYPES } from '../engine/registry';
 import type { Scene } from '../engine/types';
 import { renderer, type Job } from '../render/client';
@@ -105,6 +105,7 @@ export async function buildPsd(scene: Scene, w: number, h: number, onJob: (j: Jo
 
   progress('A montar o ficheiro', 0.95);
   await new Promise((r) => setTimeout(r, 30)); // deixa a interface respirar antes do trabalho pesado
+  const { writePsd } = await import('ag-psd'); // só se carrega quando se exporta PSD
   const buf = writePsd({ width: w, height: h, imageData: composite, children }, { generateThumbnail: false, trimImageData: false });
   return { blob: new Blob([buf], { type: 'image/vnd.adobe.photoshop' }), layers: children.length, hasFx };
 }

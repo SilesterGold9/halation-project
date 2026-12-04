@@ -1,0 +1,32 @@
+{
+  "version": "2.4.1",
+  "date": "2026-12-03",
+  "headline": "Surpreende-me com memória e Movimento a sério",
+  "stories": [
+    {
+      "tag": "novo",
+      "title": "Surpreende-me com memória",
+      "body": "Deixou de repetir. Lembra-se das últimas cenas, usa todos os heróis (incluindo os novos) e tem modos Novo, Puro e Perto, mais cadeados de paleta, herói e fundo."
+    },
+    {
+      "tag": "novo",
+      "title": "Movimento tem aba própria",
+      "body": "O Movimento saiu do modal: está numa aba ao lado das propriedades, com pré-visualização com play e scrubber."
+    },
+    {
+      "tag": "novo",
+      "title": "Escolhe o que anima",
+      "body": "Liga ou desliga a animação por camada: anima só o Möbius, o grão e o bloom sobre um gradiente parado. Tudo, só a selecionada ou inverter."
+    },
+    {
+      "tag": "novo",
+      "title": "Fixar posição e parâmetros",
+      "body": "Fixa a posição para o objeto ficar no centro enquanto o resto anima, ou fixa qualquer parâmetro. Ângulos podem dar a volta inteira."
+    },
+    {
+      "tag": "novo",
+      "title": "Formas, velocidade e fase",
+      "body": "Cada camada tem a sua forma de movimento (seno, ruído em loop, ping-pong, easing), velocidade 1× a 4×, fase e intensidade. O loop continua perfeito."
+    }
+  ]
+}

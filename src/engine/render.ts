@@ -1,4 +1,4 @@
-import { blurSurface } from './blur';
+import { blurFast } from './blur';
 import { ditherPass } from './dither';
 import { prepareImages } from './images';
 import { TYPES } from './registry';
@@ -20,9 +20,20 @@ function fnv(str: string, seed = 2166136261) {
   }
   return h;
 }
+// o hash de uma imagem grande (data URL) calcula-se uma só vez
+const srcHash = new Map<string, number>();
+const hashSrc = (src: string) => {
+  let h = srcHash.get(src);
+  if (h === undefined) {
+    h = fnv(src);
+    if (srcHash.size >= 8) srcHash.delete(srcHash.keys().next().value as string);
+    srcHash.set(src, h);
+  }
+  return h;
+};
 const ser = (L: Scene['layers'][number]) => {
   const { src, ...rest } = L;
-  return JSON.stringify(rest) + (src ? `|${src.length}:${fnv(src)}` : '');
+  return JSON.stringify(rest) + (src ? `|${src.length}:${hashSrc(src)}` : '');
 };
 
 export class Aborted extends Error {
@@ -62,8 +73,12 @@ export async function renderScene(target: Surface, scene: Scene, w: number, h: n
       k = fnv(ser(L), k);
       keys.push(String(k));
     }
-    while (start < todo.length && cp.keys[start] === keys[start] && cp.surfaces[start]) start++;
-    if (start > 0 && start === todo.length) start--; // refaz a última, para o fluxo ficar simples
+    // camadas iguais às do render anterior; retoma do último ponto guardado dentro delas (a última refaz-se sempre)
+    let m = 0;
+    while (m < todo.length && cp.keys[m] === keys[m]) m++;
+    let j = Math.min(m, todo.length - 1) - 1;
+    while (j >= 0 && !cp.surfaces[j]) j--;
+    start = j + 1;
     if (start > 0) {
       ctx.clearRect(0, 0, w, h);
       ctx.drawImage(cp.surfaces[start - 1] as CanvasImageSource, 0, 0);
@@ -74,8 +89,10 @@ export async function renderScene(target: Surface, scene: Scene, w: number, h: n
   const layerSurf = makeSurface(w, h);
   const lctx = ctx2d(layerSurf);
   let done = start;
+  let lastYield = performance.now();
   for (let li = start; li < todo.length; li++) {
     const L = todo[li];
+    const tLayer = performance.now();
     if (aborted?.()) throw new Aborted();
     const T = TYPES[L.type];
     if (T.post) {
@@ -108,7 +125,7 @@ export async function renderScene(target: Surface, scene: Scene, w: number, h: n
       lctx.save();
       T.draw(lctx, w, h, L, S);
       lctx.restore();
-      if (L.blur > 0) blurSurface(layerSurf, w, h, (L.blur * S) / 1000);
+      if (L.blur > 0) blurFast(layerSurf, w, h, (L.blur * S) / 1000);
       ctx.save();
       ctx.globalAlpha = L.opacity;
       ctx.globalCompositeOperation = (only === null ? L.blend : 'source-over') as GlobalCompositeOperation;
@@ -116,13 +133,20 @@ export async function renderScene(target: Surface, scene: Scene, w: number, h: n
       ctx.restore();
     }
     if (cp) {
-      const snap = makeSurface(w, h);
-      ctx2d(snap).drawImage(target as CanvasImageSource, 0, 0);
       cp.keys[li] = keys[li];
-      cp.surfaces[li] = snap;
+      // só guarda ponto de retoma depois de camadas que custam: refazer as baratas sai mais barato do que a RAM da cópia
+      if (performance.now() - tLayer >= 8) {
+        const snap = makeSurface(w, h);
+        ctx2d(snap).drawImage(target as CanvasImageSource, 0, 0);
+        cp.surfaces[li] = snap;
+      }
     }
     onProgress?.(++done, todo.length);
-    if (yieldBetween) await nextFrame();
+    // cede o controlo só quando passou tempo suficiente (cada cedência custa ~4 ms)
+    if (yieldBetween && performance.now() - lastYield > 12) {
+      await nextFrame();
+      lastYield = performance.now();
+    }
   }
   if (scene.dither !== false && !opts.skipDither) ditherPass(ctx, w, h);
 }

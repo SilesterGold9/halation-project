@@ -4,7 +4,7 @@ import type { Scene } from '../engine/types';
 import { buildPsd, psdFit } from './psd';
 import { cancelMotion } from './motion-export';
 import { estimateRamMB, fitSize, fmtRam, ramBudgetMB } from '../engine/memory';
-import { bestRandomScene } from '../engine/quality';
+import { smartScene } from '../engine/shuffle';
 import { tagSrgb as tagSrgbRaw } from './png';
 import { useSettings } from '../state/settings';
 
@@ -256,7 +256,8 @@ export async function surprise() {
   const st = useStore.getState();
   const N = 112;
   try {
-    const scene = await bestRandomScene(
+    const sh = useUI.getState().shuffle;
+    const scene = await smartScene(
       st.scene,
       async (s) => {
         const bm = await renderer.bitmap({ ...s, w: N, h: N, transparent: false }, N, N).promise;
@@ -268,7 +269,7 @@ export async function surprise() {
         bm.close();
         return { data: cx.getImageData(0, 0, N, N).data, w: N, h: N };
       },
-      6,
+      { mode: sh.mode, locks: sh.locks },
     );
     if (my === surpriseToken) useStore.getState().randomize(scene);
   } catch {

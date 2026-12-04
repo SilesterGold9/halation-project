@@ -233,7 +233,8 @@ const drawAttractor: DrawFn = (ctx, w, h, L, S) => {
   const k = Math.min(1, 1500 / long);
   const gw = Math.max(2, Math.round(w * k)),
     gh = Math.max(2, Math.round(h * k));
-  const n = Math.round(p.points * 1e6);
+  // número de amostras proporcional ao tamanho da grelha: a densidade por píxel (e o aspeto) mantém-se do preview ao export
+  const n = Math.max(40000, Math.round(p.points * 1e6 * Math.min(1, (gw * gh) / (1500 * 1500))));
   // limites: um ensaio curto dá a caixa que enquadra o atrator
   let x0 = Infinity,
     x1 = -Infinity,

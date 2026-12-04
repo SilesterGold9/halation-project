@@ -48,7 +48,7 @@ interface UI {
   openExamples: () => void;
   closeExamples: () => void;
   settingsOpen: boolean;
-  settingsTab: 'perfil' | 'aparencia' | 'exportacao' | 'novidades' | 'ajuda' | 'sobre';
+  settingsTab: 'perfil' | 'aparencia' | 'exportacao' | 'novidades' | 'ajuda' | 'diagnostico' | 'sobre';
   openSettings: (tab?: UI['settingsTab']) => void;
   closeSettings: () => void;
   peek: Peek;

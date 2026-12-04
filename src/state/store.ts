@@ -48,6 +48,10 @@ interface State {
   setOrder: (idsTopFirst: string[]) => void;
   patchLayer: (id: string, patch: Partial<Omit<Layer, 'id' | 'p' | 'colors'>>, key?: string) => void;
   setParam: (id: string, k: string, v: number | string | boolean) => void;
+  /** Ajusta o comportamento da camada no Modo Movimento. */
+  patchMotion: (id: string, patch: NonNullable<Layer['mo']>, key?: string) => void;
+  /** Liga/desliga a animação de várias camadas de uma vez (um único passo de undo). */
+  motionBulk: (on: (l: Layer) => boolean) => void;
   /** Vários parâmetros de uma vez (handles no palco); chamadas seguidas contam como um passo de undo. */
   setParams: (id: string, patch: Record<string, number | string | boolean>, key?: string) => void;
   setColor: (id: string, i: number, hex: string) => void;
@@ -186,6 +190,11 @@ export const useStore = create<State>((set, get) => {
     },
     patchLayer: (id, patch, key) => commit(mapLayer(id, (l) => ({ ...l, ...patch })), key ? `${id}:${key}` : undefined),
     setParams: (id, patch, key = 'gizmo') => commit(mapLayer(id, (l) => ({ ...l, p: { ...l.p, ...patch } })), `${id}:${key}`),
+    patchMotion: (id, patch, key) => commit(mapLayer(id, (l) => ({ ...l, mo: { ...l.mo, ...patch } })), key ? `${id}:mo:${key}` : undefined),
+    motionBulk: (on) => {
+      const sc = get().scene;
+      commit({ ...sc, layers: sc.layers.map((l) => ({ ...l, mo: { ...l.mo, on: on(l) } })) });
+    },
     setParam: (id, k, v) => commit(mapLayer(id, (l) => ({ ...l, p: { ...l.p, [k]: v } })), `${id}:p:${k}`),
     setColor: (id, i, hex) =>
       commit(mapLayer(id, (l) => ({ ...l, colors: l.colors.map((c, ci) => (ci === i ? hex : c)) })), `${id}:c:${i}`),

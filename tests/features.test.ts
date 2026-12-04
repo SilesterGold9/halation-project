@@ -102,7 +102,7 @@ describe('pontos de retoma do preview', () => {
     const C = mkCanvas(160, 160);
     await renderScene(C, s2, 160, 160);
     expect(hashPixels(B)).toBe(hashPixels(C));
-    expect(cp.surfaces.length).toBe(3);
+    expect(cp.keys.length).toBe(3); // os pontos de retoma só se guardam depois de camadas caras
     // mudar uma camada de baixo invalida as de cima
     const s3 = { ...s2, layers: s2.layers.map((l, i) => (i === 0 ? { ...l, seed: l.seed + 1 } : l)) };
     const D = mkCanvas(160, 160), E = mkCanvas(160, 160);

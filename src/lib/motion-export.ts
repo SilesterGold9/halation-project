@@ -1,7 +1,3 @@
-import { GIFEncoder, quantize, applyPalette } from 'gifenc';
-import { Zip, ZipPassThrough } from 'fflate';
-import { ArrayBufferTarget as Mp4Target, Muxer as Mp4Muxer } from 'mp4-muxer';
-import { ArrayBufferTarget as WebmTarget, Muxer as WebmMuxer } from 'webm-muxer';
 import { frameCount, frameScene, type Motion } from '../engine/motion';
 import type { Scene } from '../engine/types';
 import { Aborted, renderer, type Job } from '../render/client';
@@ -71,6 +67,7 @@ export async function buildMotion(scene: Scene, m: Motion, fmt: MotionFormat, lo
   const flat: Scene = fmt === 'png' ? scene : { ...scene, transparent: false };
 
   if (fmt === 'png') {
+    const { Zip, ZipPassThrough } = await import('fflate');
     const parts: BlobPart[] = [];
     const zip = new Zip((err, chunk) => {
       if (!err) parts.push(chunk as unknown as BlobPart);
@@ -86,6 +83,7 @@ export async function buildMotion(scene: Scene, m: Motion, fmt: MotionFormat, lo
   }
 
   if (fmt === 'gif') {
+    const { GIFEncoder, quantize, applyPalette } = await import('gifenc');
     const gif = GIFEncoder();
     const c = document.createElement('canvas');
     c.width = w;
@@ -107,11 +105,14 @@ export async function buildMotion(scene: Scene, m: Motion, fmt: MotionFormat, lo
   if (!videoSupported()) throw new Error('Este sistema não sabe codificar vídeo. Usa GIF ou a sequência PNG.');
   const cfg = await codecFor(fmt, w, h, m.fps);
   if (!cfg) throw new Error(fmt === 'mp4' ? 'Este sistema não codifica MP4 (H.264). Experimenta WebM ou GIF.' : 'Este sistema não codifica WebM. Experimenta MP4 ou GIF.');
-  const target = fmt === 'mp4' ? new Mp4Target() : new WebmTarget();
+  // as bibliotecas de muxing só se carregam quando se exporta vídeo
+  const { ArrayBufferTarget: Mp4Target, Muxer: Mp4Muxer } = await import('mp4-muxer');
+  const { ArrayBufferTarget: WebmTarget, Muxer: WebmMuxer } = await import('webm-muxer');
+  const target: any = fmt === 'mp4' ? new Mp4Target() : new WebmTarget();
   const muxer: any =
     fmt === 'mp4'
-      ? new Mp4Muxer({ target: target as Mp4Target, video: { codec: 'avc', width: w, height: h }, fastStart: 'in-memory' })
-      : new WebmMuxer({ target: target as WebmTarget, video: { codec: 'V_VP9', width: w, height: h, frameRate: m.fps } });
+      ? new Mp4Muxer({ target, video: { codec: 'avc', width: w, height: h }, fastStart: 'in-memory' })
+      : new WebmMuxer({ target, video: { codec: 'V_VP9', width: w, height: h, frameRate: m.fps } });
   let encErr: unknown = null;
   const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: (e) => (encErr = e) });
   enc.configure({ codec: cfg.codec, width: w, height: h, bitrate: cfg.bitrate, framerate: m.fps });
@@ -129,7 +130,7 @@ export async function buildMotion(scene: Scene, m: Motion, fmt: MotionFormat, lo
   enc.close();
   if (encErr) throw encErr;
   muxer.finalize();
-  const buf = (target as Mp4Target).buffer;
+  const buf = target.buffer;
   return { blob: new Blob([buf], { type: fmt === 'mp4' ? 'video/mp4' : 'video/webm' }), ext: fmt, w, h, n };
 }
 

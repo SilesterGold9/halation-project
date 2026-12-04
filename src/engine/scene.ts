@@ -34,6 +34,24 @@ export function newLayer(type: LayerTypeId, colors: string[] = PALETTES[0].color
 
 export const emptyScene = (): Scene => ({ v: 1, w: 2048, h: 2048, transparent: true, bg: PALETTES[0].colors[0], dither: true, layers: [] });
 
+const WAVES = ['sine', 'noise', 'pingpong', 'ease'];
+function sanitizeMotion(r: any): Layer['mo'] | undefined {
+  if (!r || typeof r !== 'object') return undefined;
+  const o: NonNullable<Layer['mo']> = {};
+  if (r.on === false) o.on = false;
+  if (WAVES.includes(r.wave) && r.wave !== 'sine') o.wave = r.wave;
+  if (Number.isFinite(+r.speed) && +r.speed >= 2) o.speed = clamp(Math.round(+r.speed), 2, 4);
+  if (Number.isFinite(+r.phase) && +r.phase > 0) o.phase = clamp(+r.phase, 0, 1);
+  if (Number.isFinite(+r.amount) && +r.amount !== 1) o.amount = clamp(+r.amount, 0, 2);
+  if (r.pinPos === true) o.pinPos = true;
+  if (r.spin === true) o.spin = true;
+  if (Array.isArray(r.pin)) {
+    const pin = r.pin.filter((k: any) => typeof k === 'string').slice(0, 64);
+    if (pin.length) o.pin = pin;
+  }
+  return Object.keys(o).length ? o : undefined;
+}
+
 /** Aceita JSON vindo do disco/localStorage e devolve uma cena válida (corrige o que estiver estragado). */
 export function normalizeScene(raw: any): Scene {
   const base = emptyScene();
@@ -77,6 +95,8 @@ export function normalizeScene(raw: any): Scene {
       else if (c.t === 'select' && c.o.some(([ov]) => ov === v)) layer.p[c.k] = v;
       else if (c.t === 'check' && typeof v === 'boolean') layer.p[c.k] = v;
     }
+    const mo = sanitizeMotion(l.mo);
+    if (mo) layer.mo = mo;
     scene.layers.push(layer);
   }
   return scene;
@@ -111,8 +131,19 @@ export function randomizeParams(L: Layer, opts: { spread?: number; discrete?: bo
 }
 
 /** Composição completa nova, a partir de "receitas": fundo + herói + acento opcional + efeitos de lente + grain. */
-export function randomScene(prev: Scene): Scene {
-  const pal = Math.random() < 0.3 ? generatePalette() : pick(PALETTES);
+export interface RandomOpts {
+  /** cores fixas (paleta trancada ou escolhida pelo shuffle); sem isto sorteia */
+  pal?: string[];
+  hero?: LayerTypeId;
+  /** tipo de fundo: gradiente simples, malha ou mármore */
+  bg?: 'gradient' | 'mesh' | 'marble';
+}
+
+/** Heróis possíveis (as camadas que podem ser o protagonista da cena). */
+export const HEROES: LayerTypeId[] = ['blobs', 'chrome', 'mobius', 'terrain', 'ribbon', 'thinfilm', 'reaction', 'attractor', 'chladni', 'phyllotaxis'];
+
+export function randomScene(prev: Scene, opts: RandomOpts = {}): Scene {
+  const pal = opts.pal ? { name: 'fixa', colors: opts.pal.slice(0, 5) } : Math.random() < 0.3 ? generatePalette() : pick(PALETTES);
   const layers: Layer[] = [];
   const rnd = (a: number, b: number) => a + Math.random() * (b - a);
   const add = (type: LayerTypeId, mod?: (l: Layer) => void, spread = 0) => {
@@ -125,7 +156,7 @@ export function randomScene(prev: Scene): Scene {
   };
 
   // 1) fundo: sempre existe, para a composição nunca ficar vazia/rala
-  const bgKind = Math.random();
+  const bgKind = opts.bg ? { gradient: 0.2, marble: 0.6, mesh: 0.9 }[opts.bg] : Math.random();
   if (bgKind < 0.5)
     add('gradient', (L) => {
       L.colors = pal.colors.slice();
@@ -143,7 +174,7 @@ export function randomScene(prev: Scene): Scene {
     });
 
   // 2) herói
-  const hero = pick<LayerTypeId>(['blobs', 'blobs', 'chrome', 'chrome', 'mobius', 'terrain']);
+  const hero = opts.hero ?? pick<LayerTypeId>(['blobs', 'blobs', 'chrome', 'chrome', 'mobius', 'terrain']);
   add(hero, (L) => {
     L.blend = 'source-over';
     if (hero === 'blobs') {

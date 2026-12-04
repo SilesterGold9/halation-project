@@ -10,7 +10,6 @@ import { addImageFile } from '../lib/imageImport';
 import { WhatsNew } from './WhatsNew';
 import { CommandPalette } from './CommandPalette';
 import { Examples } from './Examples';
-import { MotionModal } from './MotionModal';
 import { Settings } from './Settings';
 import { Greeting } from './Greeting';
 import { Keepsake } from './Keepsake';
@@ -240,7 +239,6 @@ export function App() {
         {__PROTO__ && <SkinSwitch />}
         <Settings />
         <Examples />
-        <MotionModal />
         <Greeting />
         <Keepsake />
         <Checklist />

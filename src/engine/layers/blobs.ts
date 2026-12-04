@@ -1,4 +1,4 @@
-import { blurFloat, blurImageData } from '../blur';
+import { blurFloatFast, blurImageData } from '../blur';
 import { CHK, group, NC, R, SEL } from '../controls';
 import type { Ctx, DrawFn, Layer, LayerTypeDef } from '../types';
 import {
@@ -212,7 +212,7 @@ const drawChrome: DrawFn = (ctx, w, h, L, S) => {
   // máscara em float: blur + limiar suave dá o contorno fundido ("goo")
   const m = new Float32Array(N);
   for (let i = 0; i < N; i++) m[i] = raw[i * 4 + 3] / 255;
-  blurFloat(m, w, h, (p.merge * S) / 1000);
+  blurFloatFast(m, w, h, (p.merge * S) / 1000);
   for (let i = 0; i < N; i++) m[i] = smoothstep(0.465, 0.535, m[i]);
 
   // altura = a máscara desfocada em 3 escalas: dá uma cúpula suave em vez de um planalto plano
@@ -220,7 +220,7 @@ const drawChrome: DrawFn = (ctx, w, h, L, S) => {
   const H = new Float32Array(N);
   for (const [mul, wt] of [[1, 0.5], [2.4, 0.3], [6, 0.2]] as const) {
     const t = Float32Array.from(m);
-    blurFloat(t, w, h, inflate * mul);
+    blurFloatFast(t, w, h, inflate * mul);
     for (let i = 0; i < N; i++) H[i] += t[i] * wt;
   }
 

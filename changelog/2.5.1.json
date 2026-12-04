@@ -1,0 +1,11 @@
+{
+  "version": "2.5.1",
+  "date": "2026-12-04",
+  "headline": "Mais rápido, em todo o lado",
+  "stories": [
+    { "tag": "melhor", "title": "Preview sem esperar", "body": "O anti-banding passa a ser aplicado só ao exportar. No preview as mudanças aparecem muito mais depressa; a exportação fica igual. Podes voltar a ligá-lo nas Definições." },
+    { "tag": "melhor", "title": "Brilho e halo muito mais leves", "body": "Bloom e Halation, e os desfoques grandes em geral, ficaram até 16 vezes mais rápidos, sem diferença visível." },
+    { "tag": "melhor", "title": "Abre mais depressa", "body": "O PSD, o GIF e o vídeo só carregam quando os usas. O arranque pesa cerca de um terço menos." },
+    { "tag": "novo", "title": "Diagnóstico", "body": "Em Definições › Diagnóstico medes o tempo de cada camada no teu computador e copias o resultado." }
+  ]
+}
