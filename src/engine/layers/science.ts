@@ -1,6 +1,7 @@
 import { CHK, group, NC, R, RS, SEL } from '../controls';
 import type { DrawFn, LayerTypeDef } from '../types';
 import { clamp, ctx2d, lerp, makeLUT, makeSurface, mulberry, palAt, TAU, useCols } from '../util';
+import { centerHandles } from '../handles';
 
 /* ============================== REAÇÃO–DIFUSÃO (Gray–Scott) ==============================
  * Dois químicos, U e V, que se espalham (difusão) e reagem: U + 2V → 3V, com U a ser reposto (feed)
@@ -531,6 +532,7 @@ const drawPhyllo: DrawFn = (ctx, w, h, L, S) => {
 
 export const phyllotaxis: LayerTypeDef = {
   id: 'phyllotaxis',
+  handles: centerHandles('posX', 'posY', 'Mover o girassol', 0.6),
   name: 'Filotaxia',
   blurb: 'Girassol: sementes rodadas do ângulo de ouro. Desvia o ângulo e vê a ordem desfazer-se.',
   draw: drawPhyllo,

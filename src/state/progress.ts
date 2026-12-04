@@ -46,11 +46,11 @@ const read = (): Saved => {
     const v = JSON.parse(localStorage.getItem(KEY) || '{}');
     return {
       done: Array.isArray(v.done) ? v.done.filter((x: string) => STEPS.some((s) => s.id === x)) : [],
-      view: v.view === 'closed' || v.view === 'hidden' ? v.view : 'open',
+      view: v.view === 'open' || v.view === 'hidden' ? v.view : 'closed',
       tips: Array.isArray(v.tips) ? v.tips : [],
     };
   } catch {
-    return { done: [], view: 'open', tips: [] };
+    return { done: [], view: 'closed', tips: [] };
   }
 };
 

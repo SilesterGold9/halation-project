@@ -22,6 +22,7 @@ import { startOpenWith } from '../lib/openWith';
 import { startUpdater } from '../lib/updater';
 import { Onboarding } from './Onboarding';
 import { useOnboarding } from '../state/onboarding';
+import { useDocs } from '../state/docs';
 import { Inspector } from './Inspector';
 import { LayersPanel } from './LayersPanel';
 import { Stage } from './Stage';
@@ -77,6 +78,18 @@ function useGlobalKeys() {
         } else if (k === 's') {
           e.preventDefault();
           saveProject();
+        } else if (k === 't' && !e.shiftKey) {
+          e.preventDefault();
+          useDocs.getState().create();
+        } else if (k === 't' && e.shiftKey) {
+          e.preventDefault();
+          useDocs.getState().reopen();
+        } else if (k === 'w') {
+          e.preventDefault();
+          useDocs.getState().close(useDocs.getState().active);
+        } else if (e.key === 'Tab' || e.key === 'PageDown' || e.key === 'PageUp') {
+          e.preventDefault();
+          useDocs.getState().step(e.key === 'PageUp' || (e.key === 'Tab' && e.shiftKey) ? -1 : 1);
         } else if (k === 'o') {
           e.preventDefault();
           openProject();

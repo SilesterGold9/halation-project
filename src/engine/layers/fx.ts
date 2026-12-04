@@ -2,6 +2,7 @@ import { blurFast } from '../blur';
 import { CHK, group, NC, R, SEL } from '../controls';
 import type { Ctx, DrawFn, Layer, LayerTypeDef } from '../types';
 import { clamp, makeLUT, makeNoise, makeSurface, mulberry, smoothstep, TAU, ctx2d, useCols } from '../util';
+import { centerHandles } from '../handles';
 
 /* ============================== utilitários de pós-processo ============================== */
 
@@ -168,6 +169,7 @@ const drawAberration: DrawFn = (ctx, w, h, L, S) => {
 
 export const aberration: LayerTypeDef = {
   id: 'aberration',
+  handles: centerHandles('cx', 'cy', 'Mover o centro da aberração'),
   name: 'Aberração cromática',
   blurb: 'Separa os canais RGB, como uma lente barata. Dá logo cara de analógico.',
   post: true,
@@ -582,6 +584,7 @@ const drawWarp: DrawFn = (ctx, w, h, L, S) => {
 
 export const warp: LayerTypeDef = {
   id: 'warp',
+  handles: centerHandles('cx', 'cy', 'Mover o centro da deformação'),
   name: 'Distorção',
   blurb: 'Turbilhão, ondulação, lente ou fluxo orgânico: derrete tudo o que está por baixo.',
   post: true,
@@ -636,6 +639,7 @@ const drawKaleido: DrawFn = (ctx, w, h, L, S) => {
 
 export const kaleido: LayerTypeDef = {
   id: 'kaleido',
+  handles: centerHandles('cx', 'cy', 'Mover o centro do caleidoscópio'),
   name: 'Caleidoscópio',
   blurb: 'Espelha uma fatia da imagem à volta de um centro. Mandalas num clique.',
   post: true,

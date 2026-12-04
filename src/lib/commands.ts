@@ -11,6 +11,7 @@ import { MOD } from './platform';
 import { allSizes } from './sizes';
 import { useUpdater } from './updater';
 import { useOnboarding } from '../state/onboarding';
+import { useDocs } from '../state/docs';
 export { score } from './fuzzy';
 
 export interface Command {
@@ -58,6 +59,11 @@ export function buildCommands(): Command[] {
     },
     { id: 'motion', group: 'Ações', title: 'Movimento: exportar animação (MP4, GIF, WebM)', enabled: has, run: () => ui.openMotion() },
     { id: 'start', group: 'Ações', title: 'Começar: looks, exemplos e variações', run: () => ui.openStart('looks') },
+    { id: 'doc-new', group: 'Projeto', title: 'Novo projeto em branco (separador)', keys: `${MOD}+T`, run: () => useDocs.getState().create() },
+    { id: 'doc-dup', group: 'Projeto', title: 'Duplicar este projeto num separador', run: () => useDocs.getState().duplicate(useDocs.getState().active) },
+    { id: 'doc-close', group: 'Projeto', title: 'Fechar este projeto', keys: `${MOD}+W`, run: () => useDocs.getState().close(useDocs.getState().active) },
+    { id: 'doc-reopen', group: 'Projeto', title: 'Reabrir o último projeto fechado', keys: `${MOD}+⇧+T`, run: () => useDocs.getState().reopen() },
+    { id: 'doc-next', group: 'Projeto', title: 'Projeto seguinte', keys: `${MOD}+Tab`, run: () => useDocs.getState().step(1) },
     { id: 'formats', group: 'Ações', title: 'Exportar em vários formatos…', run: () => ui.setFormatsOpen(true) },
     { id: 'examples', group: 'Ajuda', title: 'Ver exemplos e casos de uso', run: () => ui.openExamples() },
     { id: 'settings', group: 'Ajuda', title: 'Definições', keys: `${MOD}+,`, run: () => ui.openSettings() },

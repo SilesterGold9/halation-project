@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { surprise } from '../lib/actions';
 import { TYPES } from '../engine/registry';
+import { DocTabs } from './DocTabs';
 import { Guides } from './Guides';
 import { Handles, HandlesToggle } from './Handles';
 import { Aborted, renderer } from '../render/client';
@@ -61,7 +62,14 @@ export function Stage() {
   const previewDither = useSettings((s) => s.previewDither);
   const dpr = typeof devicePixelRatio === 'number' ? devicePixelRatio : 1;
   const long = Math.max(scene.w, scene.h);
-  const want = Math.min(1600, Math.max(480, Math.ceil((long * z * dpr) / 200) * 200));
+  // parado há um instante e ampliado: afina até 3200 px, para o grão e os detalhes serem os de verdade
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    setSettled(false);
+    const t = setTimeout(() => setSettled(true), 700);
+    return () => clearTimeout(t);
+  }, [scene, z, box]);
+  const want = Math.min(settled ? 3200 : 1600, Math.max(480, Math.ceil((long * z * dpr) / 200) * 200));
   const k = Math.min(1, want / long);
   // durante edições rápidas (arrastar um slider) renderiza a meia resolução e afina logo a seguir
   const [tick, setTick] = useState(0);
@@ -173,6 +181,7 @@ export function Stage() {
       onDoubleClick={() => useUI.getState().setFit()}
       aria-label="Pré-visualização"
     >
+      <DocTabs />
       <BusyLine />
       <motion.div
         className="frame"

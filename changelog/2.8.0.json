@@ -1,0 +1,12 @@
+{
+  "version": "2.8.0",
+  "date": "2026-12-04",
+  "headline": "Vários projetos, um canvas mais direto",
+  "stories": [
+    { "tag": "novo", "title": "Separadores de projeto", "body": "Trabalha em mais de um projeto ao mesmo tempo. Cada um tem a sua cena, o seu histórico e o seu nome. Ctrl+T abre um novo, Ctrl+W fecha, Ctrl+Tab muda, e Ctrl+Shift+T reabre o último fechado." },
+    { "tag": "novo", "title": "Abrir ficheiros num separador", "body": "Abrir um projeto .halation já não substitui o que estás a fazer: abre ao lado. Clica com o botão direito num separador para duplicar ou fechar os outros." },
+    { "tag": "novo", "title": "Arrasta o centro, no canvas", "body": "O centro do gradiente, da aberração, da deformação, do caleidoscópio e do girassol, e a posição das imagens, passam a ter um ponto que arrastas diretamente no canvas." },
+    { "tag": "melhor", "title": "Preview nítido ao ampliar", "body": "Quando paras de mexer e estás ampliado, o preview afina sozinho até 3200 px. O grão e os detalhes que vês são os do ficheiro final." },
+    { "tag": "melhor", "title": "Menos coisas por cima do canvas", "body": "Os «Primeiros passos» começam recolhidos numa pílula, em vez de um cartão a tapar a tela." }
+  ]
+}

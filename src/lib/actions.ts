@@ -1,5 +1,5 @@
 import { TYPES } from '../engine/registry';
-import { newLayer } from '../engine/scene';
+import { newLayer, normalizeScene } from '../engine/scene';
 import type { Scene } from '../engine/types';
 import { buildPsd, psdFit } from './psd';
 import { cancelMotion } from './motion-export';
@@ -10,6 +10,7 @@ import { useSettings } from '../state/settings';
 
 const tagSrgb = (b: Blob) => (useSettings.getState().tagProfile ? tagSrgbRaw(b) : Promise.resolve(b));
 import { Aborted, renderer, type Job } from '../render/client';
+import { useDocs } from '../state/docs';
 import { useStore } from '../state/store';
 import { useExportPrefs, useUI } from '../state/ui';
 import { copyPng, isTauri, openTextFile, revealInFolder, saveFile, saveFiles } from './platform';
@@ -271,7 +272,9 @@ export function loadProjectText(name: string, text: string) {
   try {
     const raw = JSON.parse(text);
     if (!raw || typeof raw !== 'object' || !Array.isArray(raw.layers)) throw new Error('formato inválido');
-    load(raw, name);
+    // abre num separador novo, a não ser que o atual esteja vazio
+    if (useStore.getState().scene.layers.length) useDocs.getState().create(normalizeScene(raw), name);
+    else load(raw, name);
     toast('success', `Aberto: ${name}`);
   } catch {
     toast('error', 'Esse ficheiro não é um projeto Halation válido.');

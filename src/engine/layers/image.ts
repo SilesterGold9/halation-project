@@ -1,9 +1,11 @@
 import { R, SEL, group } from '../controls';
 import { getImage } from '../images';
 import type { LayerTypeDef } from '../types';
+import { imageHandles } from '../handles';
 
 export const image: LayerTypeDef = {
   id: 'image',
+  handles: imageHandles,
   name: 'Imagem',
   blurb: 'A tua própria foto ou render, para aplicares efeitos por cima.',
   noColors: true,

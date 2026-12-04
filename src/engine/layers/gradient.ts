@@ -1,6 +1,7 @@
 import { CHK, group, NC, R, SEL } from '../controls';
 import type { DrawFn, LayerTypeDef } from '../types';
 import { mulberry, rgb, rgba, useCols } from '../util';
+import { gradientHandles } from '../handles';
 
 const draw: DrawFn = (ctx, w, h, L, S) => {
   const p = L.p;
@@ -45,6 +46,7 @@ const draw: DrawFn = (ctx, w, h, L, S) => {
 
 export const gradient: LayerTypeDef = {
   id: 'gradient',
+  handles: gradientHandles,
   name: 'Gradiente',
   blurb: 'Mesh suave, linear, radial ou cónico.',
   draw,
