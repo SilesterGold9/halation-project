@@ -1,4 +1,4 @@
-import type { CheckControl, Control, RangeControl, SelectControl } from './types';
+import type { CheckControl, Control, RangeControl, SelectControl, TextControl } from './types';
 
 type DOmit<T, K extends PropertyKey> = T extends any ? Omit<T, K> : never;
 type Draft = DOmit<Control, 'g'>;
@@ -13,6 +13,8 @@ export const SEL = (k: string, l: string, o: [string, string][], d: string): Dra
   ({ t: 'select', k, l, o, d }) satisfies DOmit<SelectControl, 'g'>;
 export const CHK = (k: string, l: string, d: boolean): Draft =>
   ({ t: 'check', k, l, d }) satisfies DOmit<CheckControl, 'g'>;
+
+export const TXT = (k: string, l: string, d: string, multi = false, max = 200): Draft => ({ t: 'text', k, l, d, multi, max }) satisfies DOmit<TextControl, 'g'>;
 
 /** Agrupa controlos numa secção do inspetor. */
 export const group = (g: string, ...cs: Draft[]): Control[] => cs.map((c) => ({ ...c, g }) as Control);

@@ -1,4 +1,4 @@
-import { Activity, Flame, Aperture, Blend, Flower2, Focus, Orbit, Palette as PaletteIcon, Rainbow, Dna, Spline, Atom, AudioWaveform, Leaf, SlidersHorizontal, Sun, Zap, Grid3x3, Image as ImageIcon, CircleDot, Droplet, Droplets, Grip, Infinity as InfinityIcon, Map as MapIcon, Mountain, Shapes, Sparkles, type LucideIcon } from 'lucide-react';
+import { Activity, Flame, Aperture, Blend, Flower2, Focus, Orbit, Palette as PaletteIcon, Rainbow, Dna, Spline, Atom, AudioWaveform, Leaf, SlidersHorizontal, Sun, Zap, Grid3x3, Image as ImageIcon, Type, CircleDot, Droplet, Droplets, Grip, Infinity as InfinityIcon, Map as MapIcon, Mountain, Shapes, Sparkles, type LucideIcon } from 'lucide-react';
 import type { LayerTypeId } from '../engine/types';
 import { GrainIcon } from './GrainIcon';
 
@@ -30,5 +30,6 @@ export const TYPE_ICONS: Record<LayerTypeId, LucideIcon> = {
   warp: Orbit,
   kaleido: Flower2,
   image: ImageIcon,
+  text: Type,
   ditherfx: Grid3x3,
 };

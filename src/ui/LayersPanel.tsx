@@ -158,6 +158,7 @@ function LayerRow({ layer, selected }: { layer: Layer; selected: boolean }) {
       className="layer"
       data-sel={selected}
       data-off={!layer.visible}
+      data-clip={!!layer.clip}
       onClick={() => select(layer.id)}
       initial={{ opacity: 0, x: -10 }}
       animate={{ opacity: 1, x: 0 }}

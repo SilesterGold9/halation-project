@@ -1,13 +1,13 @@
-import { Copy, Dices, Film, RotateCcw, Trash2, WandSparkles } from 'lucide-react';
+import { Copy, Dices, Film, Plus, RotateCcw, Trash2, WandSparkles, X } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useState } from 'react';
-import { BLEND_MODES, TYPES } from '../engine/registry';
-import type { Control, RangeControl, SelectControl } from '../engine/types';
+import { BLEND_MODES, LAYER_TYPES, TYPES } from '../engine/registry';
+import type { Control, Layer, Params, RangeControl, SelectControl } from '../engine/types';
 import { MOD } from '../lib/platform';
 import { selectedLayer, useStore } from '../state/store';
 import { TYPE_ICONS } from './icons';
 import { useUI } from '../state/ui';
-import { SelectRow, Section, SliderRow, SwitchRow } from './controls';
+import { SelectRow, Section, SliderRow, SwitchRow, TextRow } from './controls';
 import { TipCard } from './TipCard';
 import { MotionPanel } from './MotionPanel';
 import { ESSENTIALS, MACROS, macroPatch, macroValue } from '../engine/essentials';
@@ -27,6 +27,76 @@ function Swatches({ id, colors }: { id: string; colors: string[] }) {
           <input type="color" value={c} aria-label={`Cor ${i + 1}`} onChange={(e) => setColor(id, i, e.target.value)} />
         </label>
       ))}
+    </div>
+  );
+}
+
+const FX_TYPES = LAYER_TYPES.filter((t) => t.post);
+
+/** Um controlo qualquer, ligado a um mapa de parâmetros e a quem o escreve (camada ou efeito da camada). */
+function ctlRow(c: Control, p: Params, set: (k: string, v: any) => void, preview?: (v: string | null) => void) {
+  if (c.t === 'range') return <SliderRow key={c.k} c={c} value={p[c.k]} onChange={(v) => set(c.k, v)} />;
+  if (c.t === 'select') return <SelectRow key={c.k} c={c} value={p[c.k]} onChange={(v) => set(c.k, v)} onPreview={preview ? preview : undefined} />;
+  if (c.t === 'text') return <TextRow key={c.k} c={c} value={p[c.k]} onChange={(v) => set(c.k, v)} />;
+  return <SwitchRow key={c.k} c={c} value={p[c.k]} onChange={(v) => set(c.k, v)} />;
+}
+
+/** Efeitos só desta camada: atuam dentro da forma dela (ex.: meio-tom só no retrato). */
+function FxPane({ L }: { L: Layer }) {
+  const addFx = useStore((s) => s.addFx);
+  const removeFx = useStore((s) => s.removeFx);
+  const patchFx = useStore((s) => s.patchFx);
+  const setFxParam = useStore((s) => s.setFxParam);
+  const [adding, setAdding] = useState(false);
+  const fx = L.fx ?? [];
+  return (
+    <div className="fx-pane">
+      {fx.length === 0 && !adding && <p className="fx-empty">Sem efeitos. Os efeitos da camada só mexem nesta camada, dentro da forma dela.</p>}
+      {fx.map((f) => {
+        const T = TYPES[f.type];
+        const keys = ESSENTIALS[f.type] ?? [];
+        const ctls = (keys.length ? keys.map((k) => T.params.find((c) => c.k === k)) : T.params.slice(0, 4)).filter((c): c is Control => !!c && !(c as any).hidden);
+        return (
+          <div key={f.id} className="fx-item" data-off={!f.visible}>
+            <div className="fx-head">
+              <strong>{T.name}</strong>
+              <div className="fx-acts">
+                <button className="btn icon" aria-label={f.visible ? 'Desligar efeito' : 'Ligar efeito'} aria-pressed={f.visible} title={f.visible ? 'Desligar' : 'Ligar'} onClick={() => patchFx(L.id, f.id, { visible: !f.visible })}>
+                  <span className="fx-dot" data-on={f.visible} />
+                </button>
+                <button className="btn icon danger" aria-label={`Remover ${T.name}`} title="Remover" onClick={() => removeFx(L.id, f.id)}>
+                  <X size={14} />
+                </button>
+              </div>
+            </div>
+            <SliderRow c={{ ...MIX.opacity, l: 'Força' }} value={f.opacity} onChange={(v) => patchFx(L.id, f.id, { opacity: v })} />
+            {ctls.map((c) => ctlRow(c, f.p, (k, v) => setFxParam(L.id, f.id, k, v)))}
+          </div>
+        );
+      })}
+      {adding ? (
+        <div className="fx-pick" role="group" aria-label="Adicionar efeito">
+          {FX_TYPES.map((t) => (
+            <button
+              key={t.id}
+              className="chip"
+              title={t.blurb}
+              onClick={() => {
+                addFx(L.id, t.id);
+                setAdding(false);
+              }}
+            >
+              {t.name}
+            </button>
+          ))}
+        </div>
+      ) : (
+        fx.length < 6 && (
+          <button className="btn fx-add" onClick={() => setAdding(true)}>
+            <Plus size={14} /> Adicionar efeito
+          </button>
+        )
+      )}
     </div>
   );
 }
@@ -68,11 +138,8 @@ function LayerPane() {
   const isOpen = (key: string, def: boolean) => open[key] ?? def;
   const toggle = (key: string, def: boolean) => setOpen((o) => ({ ...o, [key]: !isOpen(key, def) }));
 
-  const renderCtl = (c: Control) => {
-    if (c.t === 'range') return <SliderRow key={c.k} c={c} value={L.p[c.k]} onChange={(v) => setParam(L.id, c.k, v)} />;
-    if (c.t === 'select') return <SelectRow key={c.k} c={c} value={L.p[c.k]} onChange={(v) => setParam(L.id, c.k, v)} onPreview={(v) => useUI.getState().setPreview(v === null ? null : { id: L.id, p: { [c.k]: v } })} />;
-    return <SwitchRow key={c.k} c={c} value={L.p[c.k]} onChange={(v) => setParam(L.id, c.k, v)} />;
-  };
+  const renderCtl = (c: Control) =>
+    ctlRow(c, L.p, (k, v) => setParam(L.id, k, v), c.t === 'select' ? (v) => useUI.getState().setPreview(v === null ? null : { id: L.id, p: { [c.k]: v } }) : undefined);
 
   return (
     <div>
@@ -131,6 +198,12 @@ function LayerPane() {
             <SliderRow c={MIX.opacity} value={L.opacity} onChange={(v) => patch(L.id, { opacity: v }, 'opacity')} />
             <SelectRow c={MIX.blend} value={L.blend} onChange={(v) => patch(L.id, { blend: v })} onPreview={(v) => useUI.getState().setPreview(v === null ? null : { id: L.id, blend: v })} />
             <SliderRow c={MIX.blur} value={L.blur} onChange={(v) => patch(L.id, { blur: v }, 'blur')} />
+            <SwitchRow c={{ t: 'check', k: 'clip', l: 'Recortar pela camada de baixo', g: 'Mistura', d: false }} value={!!L.clip} onChange={(v) => patch(L.id, { clip: v || undefined })} />
+          </Section>
+        )}
+        {!T.post && (
+          <Section title={`Efeitos da camada${L.fx?.length ? ` (${L.fx.length})` : ''}`} open={isOpen('Fx', !!L.fx?.length)} onToggle={() => toggle('Fx', !!L.fx?.length)}>
+            <FxPane L={L} />
           </Section>
         )}
         {ess.length > 0 ? (

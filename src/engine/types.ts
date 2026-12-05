@@ -33,6 +33,7 @@ export type LayerTypeId =
   | 'warp'
   | 'kaleido'
   | 'image'
+  | 'text'
   | 'ditherfx';
 
 export interface RangeControl {
@@ -65,7 +66,17 @@ export interface CheckControl {
   g: string;
   d: boolean;
 }
-export type Control = RangeControl | SelectControl | CheckControl;
+export interface TextControl {
+  t: 'text';
+  k: string;
+  l: string;
+  g: string;
+  d: string;
+  /** Várias linhas (Enter) */
+  multi?: boolean;
+  max?: number;
+}
+export type Control = RangeControl | SelectControl | CheckControl | TextControl;
 
 export interface Layer {
   id: string;
@@ -82,6 +93,10 @@ export interface Layer {
   src?: string;
   /** Como esta camada se comporta no Modo Movimento (sem isto: anima como a global). */
   mo?: LayerMotion;
+  /** Recortar pela camada de baixo: só aparece onde a camada base (a primeira sem recorte por baixo) tem pixels. */
+  clip?: boolean;
+  /** Efeitos só desta camada (pós-efeitos aplicados dentro da forma dela, antes de misturar com o resto). */
+  fx?: Layer[];
 }
 
 export type Wave = 'sine' | 'noise' | 'pingpong' | 'ease';

@@ -54,6 +54,11 @@ interface State {
   motionBulk: (on: (l: Layer) => boolean) => void;
   /** Vários parâmetros de uma vez (handles no palco); chamadas seguidas contam como um passo de undo. */
   setParams: (id: string, patch: Record<string, number | string | boolean>, key?: string) => void;
+  /** Efeitos só desta camada. */
+  addFx: (id: string, type: LayerTypeId) => void;
+  removeFx: (id: string, fxId: string) => void;
+  patchFx: (id: string, fxId: string, patch: { opacity?: number; visible?: boolean }) => void;
+  setFxParam: (id: string, fxId: string, k: string, v: number | string | boolean) => void;
   setColor: (id: string, i: number, hex: string) => void;
   rerollSeed: (id: string) => void;
   randomizeLayer: (id: string) => void;
@@ -196,6 +201,14 @@ export const useStore = create<State>((set, get) => {
       commit({ ...sc, layers: sc.layers.map((l) => ({ ...l, mo: { ...l.mo, on: on(l) } })) });
     },
     setParam: (id, k, v) => commit(mapLayer(id, (l) => ({ ...l, p: { ...l.p, [k]: v } })), `${id}:p:${k}`),
+    addFx: (id, type) => {
+      if (!TYPES[type]?.post) return;
+      const fx = newLayer(type, find(id)?.colors);
+      commit(mapLayer(id, (l) => ({ ...l, fx: [...(l.fx ?? []), fx].slice(0, 6) })));
+    },
+    removeFx: (id, fxId) => commit(mapLayer(id, (l) => ({ ...l, fx: (l.fx ?? []).filter((f) => f.id !== fxId) }))),
+    patchFx: (id, fxId, patch) => commit(mapLayer(id, (l) => ({ ...l, fx: (l.fx ?? []).map((f) => (f.id === fxId ? { ...f, ...patch } : f)) })), `${id}:fx:${fxId}:${Object.keys(patch).join()}`),
+    setFxParam: (id, fxId, k, v) => commit(mapLayer(id, (l) => ({ ...l, fx: (l.fx ?? []).map((f) => (f.id === fxId ? { ...f, p: { ...f.p, [k]: v } } : f)) })), `${id}:fx:${fxId}:${k}`),
     setColor: (id, i, hex) =>
       commit(mapLayer(id, (l) => ({ ...l, colors: l.colors.map((c, ci) => (ci === i ? hex : c)) })), `${id}:c:${i}`),
     rerollSeed: (id) => commit(mapLayer(id, (l) => ({ ...l, seed: newSeed() }))),

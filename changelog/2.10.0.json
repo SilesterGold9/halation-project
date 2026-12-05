@@ -1,0 +1,11 @@
+{
+  "version": "2.10.0",
+  "date": "2026-12-05",
+  "headline": "Texto e composição",
+  "stories": [
+    { "tag": "novo", "title": "Camada de texto", "body": "Escreve títulos com seis tipos de letra, peso, espaço entre letras, entrelinha, contorno e contorno fantasma desfasado. Arrasta e roda o texto diretamente no palco." },
+    { "tag": "novo", "title": "Recortar pela camada de baixo", "body": "Liga uma opção na Mistura e a camada só aparece onde a de baixo tem pixels. Texto por baixo e textura por cima: as letras passam a ser a máscara." },
+    { "tag": "novo", "title": "Efeitos só numa camada", "body": "Grão, meio-tom, aberração e os restantes efeitos podem agora viver dentro de uma camada, sem tocar no resto da imagem. Vão para o PSD já aplicados." },
+    { "tag": "novo", "title": "Remover fundo liso", "body": "Nas camadas de imagem, uma opção apaga o fundo uniforme ligado às margens, com tolerância e borda suave. Serve para recortes de estúdio e renders." }
+  ]
+}

@@ -52,6 +52,36 @@ function sanitizeMotion(r: any): Layer['mo'] | undefined {
   return Object.keys(o).length ? o : undefined;
 }
 
+/** Efeitos por camada: só pós-efeitos válidos, com os mesmos limites de parâmetros. */
+function sanitizeFx(raw: any): Layer[] {
+  if (!Array.isArray(raw)) return [];
+  const out: Layer[] = [];
+  for (const f of raw.slice(0, 6)) {
+    if (!f || !TYPES[f.type as LayerTypeId]?.post) continue;
+    const fx = newLayer(f.type as LayerTypeId);
+    if (typeof f.id === 'string') fx.id = f.id;
+    fx.visible = f.visible !== false;
+    fx.opacity = clamp(+f.opacity || (f.opacity === 0 ? 0 : 1), 0, 1);
+    fx.seed = Number.isFinite(+f.seed) ? Math.floor(+f.seed) : fx.seed;
+    if (Array.isArray(f.colors) && f.colors.length >= 2) {
+      const ok = f.colors.filter((c: any) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)).slice(0, 5);
+      if (ok.length >= 2) {
+        while (ok.length < 5) ok.push(ok[ok.length - 1]);
+        fx.colors = ok;
+      }
+    }
+    for (const c of TYPES[fx.type].params) {
+      const v = f.p?.[c.k];
+      if (v === undefined) continue;
+      if (c.t === 'range' && typeof v === 'number' && Number.isFinite(v)) fx.p[c.k] = clamp(v, c.min, c.max);
+      else if (c.t === 'select' && c.o.some(([ov]) => ov === v)) fx.p[c.k] = v;
+      else if (c.t === 'check' && typeof v === 'boolean') fx.p[c.k] = v;
+    }
+    out.push(fx);
+  }
+  return out;
+}
+
 /** Aceita JSON vindo do disco/localStorage e devolve uma cena válida (corrige o que estiver estragado). */
 export function normalizeScene(raw: any): Scene {
   const base = emptyScene();
@@ -94,7 +124,11 @@ export function normalizeScene(raw: any): Scene {
       if (c.t === 'range' && typeof v === 'number' && Number.isFinite(v)) layer.p[c.k] = clamp(v, c.min, c.max);
       else if (c.t === 'select' && c.o.some(([ov]) => ov === v)) layer.p[c.k] = v;
       else if (c.t === 'check' && typeof v === 'boolean') layer.p[c.k] = v;
+      else if (c.t === 'text' && typeof v === 'string') layer.p[c.k] = v.slice(0, c.max ?? 200);
     }
+    if (l.clip === true && !TYPES[type].post) layer.clip = true;
+    const fx = sanitizeFx(l.fx);
+    if (fx.length && !TYPES[type].post) layer.fx = fx;
     const mo = sanitizeMotion(l.mo);
     if (mo) layer.mo = mo;
     scene.layers.push(layer);
@@ -125,6 +159,7 @@ export function randomizeParams(L: Layer, opts: { spread?: number; discrete?: bo
       const v = Math.round((lo + Math.random() * (hi - lo)) / c.step) * c.step;
       L.p[c.k] = +clamp(v, c.min, c.max).toFixed(3);
     } else if (!discrete) continue;
+    else if (c.t === 'text') continue;
     else if (c.t === 'select') L.p[c.k] = pick(c.o)[0];
     else L.p[c.k] = Math.random() < 0.3 ? !c.d : c.d;
   }

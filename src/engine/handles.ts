@@ -174,3 +174,6 @@ export const fieldHandles = many(
 
 /** Aberração e deformação partilham o centro; aqui só para a deformação. */
 export const warpHandles = many(centerHandle('cx', 'cy', 'Centro da deformação'));
+
+/** Texto: mover e rodar à volta do ponto onde está. */
+export const textHandles = many(centerHandle('x', 'y', 'Mover o texto', 1), angleHandle('rot', 'Rodar o texto', fromPos('x', 'y'), 0.3));

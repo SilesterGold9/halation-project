@@ -2,6 +2,7 @@ import type { LayerTypeId } from '../engine/types';
 
 /** Uma dica curta, mostrada uma única vez, na primeira vez que se seleciona cada tipo de camada. */
 export const TIPS: Record<LayerTypeId, string> = {
+  text: 'Põe uma imagem ou textura por cima do texto e liga «Recortar pela camada de baixo»: o texto passa a ser a máscara.',
   gradient: 'Em «malha» as cores formam manchas suaves.',
   ribbon: 'Arrasta os pontos no palco para dar forma à fita. Com Alt, na vertical, mudas a profundidade. O círculo oco é a largura.',
   reaction: 'É uma simulação: demora um instante a crescer. Muda o «Tipo» para outro bicho, e aumenta o tempo para padrões mais definidos.',

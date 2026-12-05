@@ -1,7 +1,7 @@
 import { Check, ChevronDown } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import type { CheckControl, RangeControl, SelectControl } from '../engine/types';
+import type { CheckControl, RangeControl, SelectControl, TextControl } from '../engine/types';
 import { clamp } from '../engine/util';
 import { Popover } from './Popover';
 
@@ -111,6 +111,19 @@ export function SliderRow({ c, value, onChange }: { c: RangeControl; value: numb
         }}
         onDoubleClick={() => onChange(c.d)}
       />
+    </div>
+  );
+}
+
+export function TextRow({ c, value, onChange }: { c: TextControl; value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="ctl col">
+      <label>{c.l}</label>
+      {c.multi ? (
+        <textarea className="txt-in" rows={2} value={value ?? ''} maxLength={c.max} spellCheck={false} aria-label={c.l} onChange={(e) => onChange(e.target.value)} />
+      ) : (
+        <input className="txt-in" value={value ?? ''} maxLength={c.max} spellCheck={false} aria-label={c.l} onChange={(e) => onChange(e.target.value)} />
+      )}
     </div>
   );
 }

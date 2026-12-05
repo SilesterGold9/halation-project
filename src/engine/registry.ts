@@ -3,6 +3,7 @@ import { contours, marble } from './layers/field';
 import { aberration, bloom, glitch, grade, halation, gradmap, kaleido, vignette, warp } from './layers/fx';
 import { ditherfx } from './layers/ditherfx';
 import { image } from './layers/image';
+import { text } from './layers/text';
 import { gradient } from './layers/gradient';
 import { grain } from './layers/grain';
 import { thinfilm } from './layers/film';
@@ -16,6 +17,7 @@ import type { LayerTypeDef, LayerTypeId } from './types';
 /** Ordem em que aparecem na galeria de "adicionar camada". */
 export const LAYER_TYPES: LayerTypeDef[] = [
   image,
+  text,
   gradient,
   marble,
   thinfilm,

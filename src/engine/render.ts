@@ -2,7 +2,7 @@ import { blurFast } from './blur';
 import { ditherPass } from './dither';
 import { prepareImages } from './images';
 import { TYPES } from './registry';
-import type { RenderOptions, Scene, Surface } from './types';
+import type { Layer, RenderOptions, Scene, Surface } from './types';
 import { ctx2d, makeSurface, nextFrame } from './util';
 
 /** Pontos de retoma da composição (um por camada), para o preview só recalcular a partir da camada que mudou. */
@@ -35,6 +35,72 @@ const ser = (L: Scene['layers'][number]) => {
   const { src, ...rest } = L;
   return JSON.stringify(rest) + (src ? `|${src.length}:${hashSrc(src)}` : '');
 };
+
+/**
+ * Desenha uma camada (que não é pós-efeito) na sua própria superfície: forma, desfoque e efeitos da camada.
+ * Os efeitos da camada atuam só dentro da forma dela (o alfa original é reposto no fim).
+ */
+function drawLayerSurface(surf: Surface, L: Layer, w: number, h: number, S: number) {
+  const c = ctx2d(surf);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalCompositeOperation = 'source-over';
+  c.globalAlpha = 1;
+  c.clearRect(0, 0, w, h);
+  c.save();
+  TYPES[L.type].draw(c, w, h, L, S);
+  c.restore();
+  if (L.blur > 0) blurFast(surf, w, h, (L.blur * S) / 1000);
+  const fx = (L.fx ?? []).filter((f) => f.visible && TYPES[f.type]?.post);
+  if (fx.length) {
+    const shape = makeSurface(w, h);
+    ctx2d(shape).drawImage(surf as CanvasImageSource, 0, 0);
+    for (const f of fx) {
+      if (f.opacity < 0.999) {
+        const before = makeSurface(w, h);
+        ctx2d(before).drawImage(surf as CanvasImageSource, 0, 0);
+        TYPES[f.type].draw(c, w, h, f, S);
+        c.save();
+        c.globalAlpha = 1 - f.opacity;
+        c.drawImage(before as CanvasImageSource, 0, 0);
+        c.restore();
+      } else TYPES[f.type].draw(c, w, h, f, S);
+    }
+    c.save();
+    c.globalCompositeOperation = 'destination-in';
+    c.drawImage(shape as CanvasImageSource, 0, 0);
+    c.restore();
+  }
+}
+
+/** A camada base de um recorte: a primeira camada visível, sem recorte e que desenha, abaixo de `idx`. */
+function clipBase(layers: Layer[], idx: number): Layer | null {
+  for (let i = idx - 1; i >= 0; i--) {
+    const b = layers[i];
+    if (!b.visible || TYPES[b.type].post) continue;
+    if (!b.clip) return b;
+  }
+  return null;
+}
+
+/** Aplica o recorte: só ficam os pixels onde a base tem alfa. Se a própria base é recortada, o recorte propaga-se. */
+function applyClip(surf: Surface, L: Layer, layers: Layer[], w: number, h: number, S: number, memo: Map<string, Surface>) {
+  const idx = layers.findIndex((x) => x.id === L.id);
+  const base = clipBase(layers, idx);
+  if (!base) return;
+  let bs = memo.get(base.id);
+  if (!bs) {
+    bs = makeSurface(w, h);
+    drawLayerSurface(bs, base, w, h, S);
+    memo.set(base.id, bs);
+  }
+  const c = ctx2d(surf);
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalCompositeOperation = 'destination-in';
+  c.globalAlpha = 1;
+  c.drawImage(bs as CanvasImageSource, 0, 0);
+  c.restore();
+}
 
 export class Aborted extends Error {
   constructor() {
@@ -87,7 +153,7 @@ export async function renderScene(target: Surface, scene: Scene, w: number, h: n
     cp.surfaces.length = start;
   }
   const layerSurf = makeSurface(w, h);
-  const lctx = ctx2d(layerSurf);
+  const baseMemo = new Map<string, Surface>();
   let done = start;
   let lastYield = performance.now();
   for (let li = start; li < todo.length; li++) {
@@ -118,14 +184,14 @@ export async function renderScene(target: Surface, scene: Scene, w: number, h: n
         T.layerize(ctx2d(below), ctx, w, h, L, S);
       }
     } else {
-      lctx.setTransform(1, 0, 0, 1, 0, 0);
-      lctx.globalCompositeOperation = 'source-over';
-      lctx.globalAlpha = 1;
-      lctx.clearRect(0, 0, w, h);
-      lctx.save();
-      T.draw(lctx, w, h, L, S);
-      lctx.restore();
-      if (L.blur > 0) blurFast(layerSurf, w, h, (L.blur * S) / 1000);
+      drawLayerSurface(layerSurf, L, w, h, S);
+      if (L.clip) applyClip(layerSurf, L, scene.layers, w, h, S, baseMemo);
+      else if (todo[li + 1]?.clip) {
+        // a próxima camada recorta por esta: guarda a forma para não a desenhar duas vezes
+        const keep = makeSurface(w, h);
+        ctx2d(keep).drawImage(layerSurf as CanvasImageSource, 0, 0);
+        baseMemo.set(L.id, keep);
+      }
       ctx.save();
       ctx.globalAlpha = L.opacity;
       ctx.globalCompositeOperation = (only === null ? L.blend : 'source-over') as GlobalCompositeOperation;
