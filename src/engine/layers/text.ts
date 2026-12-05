@@ -1,9 +1,11 @@
 import { CHK, R, RH, SEL, TXT, group } from '../controls';
+import { BUNDLED } from '../fonts';
 import { textHandles } from '../handles';
 import type { LayerTypeDef } from '../types';
 
 /** Só fontes que existem em todos os sistemas (a app é offline e não leva fontes consigo, por agora). */
 export const FONTS: [string, string][] = [
+  ...Object.entries(BUNDLED).map(([id, f]) => [id, f.label] as [string, string]),
   ['sans', 'Sem serifa'],
   ['black', 'Preta (Arial Black)'],
   ['condensed', 'Condensada'],
@@ -29,7 +31,7 @@ export const text: LayerTypeDef = {
     ...group(
       'Texto',
       TXT('text', 'Texto', 'HALATION', true),
-      SEL('font', 'Letra', FONTS, 'black'),
+      SEL('font', 'Letra', FONTS, 'anton'),
       R('weight', 'Peso', 100, 900, 100, 800),
       R('size', 'Tamanho', 0.03, 1.2, 0.005, 0.28),
       CHK('upper', 'Maiúsculas', false),
@@ -60,7 +62,8 @@ export const text: LayerTypeDef = {
     ctx.save();
     ctx.translate(w / 2 + p.x * S, h / 2 + p.y * S);
     ctx.rotate((p.rot * Math.PI) / 180);
-    ctx.font = `${p.weight} ${px}px ${STACKS[p.font] ?? STACKS.sans}`;
+    const bf = BUNDLED[p.font];
+    ctx.font = bf ? `${bf.weight} ${px}px "${bf.family}", Impact, sans-serif` : `${p.weight} ${px}px ${STACKS[p.font] ?? STACKS.sans}`;
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
     ctx.lineJoin = 'round';

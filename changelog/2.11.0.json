@@ -1,0 +1,10 @@
+{
+  "version": "2.11.0",
+  "date": "2026-12-05",
+  "headline": "Fontes, formas e capas",
+  "stories": [
+    { "tag": "novo", "title": "Cinco fontes incluídas", "body": "Anton, Bebas Neue, Archivo Black, Playfair Display e Space Grotesk vão dentro da app: o texto fica igual em Windows, Mac e Linux, mesmo sem internet." },
+    { "tag": "novo", "title": "Camada Forma", "body": "Margarida com cara, sol, estrela, explosão, anel, xadrez, moldura, seta e cruz. Move, roda e muda o tamanho com os pontos no palco." },
+    { "tag": "novo", "title": "Três looks de capa", "body": "Capa colagem, Capa vermelha e Cartaz clássico: já vêm com título, contorno fantasma e textura recortada pelas letras. Só tens de escrever o teu texto." }
+  ]
+}

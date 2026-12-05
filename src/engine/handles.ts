@@ -177,3 +177,10 @@ export const warpHandles = many(centerHandle('cx', 'cy', 'Centro da deformação
 
 /** Texto: mover e rodar à volta do ponto onde está. */
 export const textHandles = many(centerHandle('x', 'y', 'Mover o texto', 1), angleHandle('rot', 'Rodar o texto', fromPos('x', 'y'), 0.3));
+
+/** Formas: mover, rodar e mudar de tamanho. */
+export const shapeHandles = many(
+  centerHandle('x', 'y', 'Mover a forma', 1),
+  angleHandle('rot', 'Rodar a forma', fromPos('x', 'y'), 0.3),
+  radiusHandle('size', 'Tamanho da forma', fromPos('x', 'y'), 0.03, 1.4, 2),
+);

@@ -4,6 +4,7 @@ import { aberration, bloom, glitch, grade, halation, gradmap, kaleido, vignette,
 import { ditherfx } from './layers/ditherfx';
 import { image } from './layers/image';
 import { text } from './layers/text';
+import { shape } from './layers/shape';
 import { gradient } from './layers/gradient';
 import { grain } from './layers/grain';
 import { thinfilm } from './layers/film';
@@ -18,6 +19,7 @@ import type { LayerTypeDef, LayerTypeId } from './types';
 export const LAYER_TYPES: LayerTypeDef[] = [
   image,
   text,
+  shape,
   gradient,
   marble,
   thinfilm,

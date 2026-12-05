@@ -1,5 +1,6 @@
 import { blurFast } from './blur';
 import { ditherPass } from './dither';
+import { prepareFonts } from './fonts';
 import { prepareImages } from './images';
 import { TYPES } from './registry';
 import type { Layer, RenderOptions, Scene, Surface } from './types';
@@ -115,6 +116,7 @@ export class Aborted extends Error {
 export async function renderScene(target: Surface, scene: Scene, w: number, h: number, opts: RenderOptions & { checkpoints?: Checkpoints } = {}) {
   const { only = null, aborted, yieldBetween, onProgress } = opts;
   await prepareImages(scene);
+  await prepareFonts(scene);
   if (target.width !== w) target.width = w;
   if (target.height !== h) target.height = h;
   const ctx = ctx2d(target);

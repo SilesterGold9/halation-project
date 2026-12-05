@@ -31,5 +31,6 @@ export const TYPE_ICONS: Record<LayerTypeId, LucideIcon> = {
   kaleido: Flower2,
   image: ImageIcon,
   text: Type,
+  shape: Shapes,
   ditherfx: Grid3x3,
 };

@@ -103,4 +103,62 @@ export const LOOKS: Look[] = [
     blurb: 'Fita 3D a flutuar num fundo suave',
     build: () => make('Ocean', [['gradient', (l) => (l.p.kind = 'mesh')], ['mobius'], ['grain', (l) => (l.p.amount = 0.25)]], 67),
   },
+  {
+    id: 'capa-colagem',
+    name: 'Capa colagem',
+    blurb: 'Fundo de colagem com título cheio de textura e contorno fantasma',
+    build: () => {
+      const sc = make(
+        'Aurora',
+        [
+          ['gradient', (l) => (l.p.kind = 'mesh')],
+          ['halftone', (l) => ((l.blend = 'overlay'), (l.opacity = 0.6))],
+          ['shape', (l) => Object.assign(l.p, { kind: 'daisy', size: 0.3, x: -0.62, y: 0.22, count: 14 })],
+          ['shape', (l) => Object.assign(l.p, { kind: 'checker', size: 0.36, x: 0.7, y: -0.18, cells: 6, rot: 12 })],
+          ['text', (l) => ((l.name = 'Título'), (l.colors = ['#f5f1e6', '#f5f1e6', '#f5f1e6', '#f5f1e6', '#f5f1e6']), Object.assign(l.p, { text: 'TÍTULO', font: 'anton', size: 0.46, y: -0.02 }))],
+          ['marble', (l) => ((l.name = 'Textura no título'), (l.clip = true))],
+          ['grain', (l) => (l.p.amount = 0.3)],
+        ],
+        131,
+      );
+      return { ...sc, w: 1920, h: 1080 };
+    },
+  },
+  {
+    id: 'capa-vermelho',
+    name: 'Capa vermelha',
+    blurb: 'Preto e vermelho com título enorme e contorno desfasado',
+    build: () => {
+      const sc = make(
+        'Poster',
+        [
+          ['gradient', (l) => (l.p.kind = 'radial')],
+          ['halftone', (l) => (l.blend = 'overlay')],
+          ['text', (l) => ((l.name = 'Título'), (l.colors = ['#120000', '#120000', '#f5f5f5', '#120000', '#120000']), Object.assign(l.p, { text: 'TÍTULO', font: 'archivo', size: 0.3, y: 0.08, ghost: true, gx: 0.018, gy: 0.018, gw: 0.003 }))],
+          ['text', (l) => ((l.name = 'Subtítulo'), (l.colors = ['#f5f5f5', '#f5f5f5', '#f5f5f5', '#f5f5f5', '#f5f5f5']), Object.assign(l.p, { text: 'SUBTÍTULO AQUI', font: 'bebas', size: 0.09, y: -0.32, track: 0.12 }))],
+          ['grain', (l) => (l.p.amount = 0.35)],
+        ],
+        137,
+      );
+      return { ...sc, w: 1920, h: 1080 };
+    },
+  },
+  {
+    id: 'cartaz-serifa',
+    name: 'Cartaz clássico',
+    blurb: 'Serifa grande sobre um fundo de mármore, com grão de impressão',
+    build: () => {
+      const sc = make(
+        'Earth',
+        [
+          ['marble'],
+          ['shape', (l) => Object.assign(l.p, { kind: 'ring', size: 0.9, inner: 0.97, x: 0, y: 0, line: false })],
+          ['text', (l) => ((l.name = 'Título'), (l.colors = ['#f6f1e4', '#10150d', '#f6f1e4', '#f6f1e4', '#f6f1e4']), Object.assign(l.p, { text: 'Título\nem duas linhas', font: 'playfair', size: 0.09, lineH: 1.1, y: 0, mode: 'both', strokeW: 0.008 }))],
+          ['grain', (l) => (l.p.amount = 0.3)],
+        ],
+        149,
+      );
+      return { ...sc, w: 1080, h: 1350 };
+    },
+  },
 ];

@@ -29,6 +29,7 @@ export const ESSENTIALS: Partial<Record<LayerTypeId, string[]>> = {
   gradmap: ['contrast', 'shift', 'levels'],
   ditherfx: ['algo', 'mode', 'levels', 'size'],
   text: ['text', 'font', 'weight', 'size', 'mode'],
+  shape: ['kind', 'size', 'count', 'face'],
   vignette: ['amount', 'size', 'soft'],
   grain: ['amount', 'size', 'mono'],
   image: ['fit', 'zoom', 'rot'],
@@ -103,7 +104,7 @@ export const LAYER_GROUPS: { name: string; ids: LayerTypeId[] }[] = [
   { name: 'Fundos', ids: ['gradient', 'marble', 'thinfilm', 'reaction'] },
   { name: 'Formas', ids: ['blobs', 'chrome', 'mobius', 'ribbon', 'terrain'] },
   { name: 'Ciência', ids: ['attractor', 'chladni', 'phyllotaxis', 'contours'] },
-  { name: 'Texturas', ids: ['halftone', 'dotmatrix', 'waves', 'image', 'text'] },
+  { name: 'Texturas', ids: ['halftone', 'dotmatrix', 'waves', 'image', 'text', 'shape'] },
   { name: 'Lente e brilho', ids: ['bloom', 'halation', 'aberration', 'glitch', 'warp', 'kaleido', 'vignette'] },
   { name: 'Cor e acabamento', ids: ['grade', 'gradmap', 'ditherfx', 'grain'] },
 ];

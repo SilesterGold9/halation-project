@@ -34,6 +34,7 @@ export type LayerTypeId =
   | 'kaleido'
   | 'image'
   | 'text'
+  | 'shape'
   | 'ditherfx';
 
 export interface RangeControl {
