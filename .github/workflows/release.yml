@@ -11,12 +11,16 @@ jobs:
         include:
           - { platform: windows-latest, args: "" }
           - { platform: ubuntu-22.04, args: "" }
+          - { platform: macos-latest, args: "--target aarch64-apple-darwin" }
+          - { platform: macos-latest, args: "--target x86_64-apple-darwin" }
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - uses: swatinem/rust-cache@v2
         with: { workspaces: "./src-tauri -> target" }
       - name: Dependências Linux
@@ -30,7 +34,14 @@ jobs:
         shell: bash
         run: |
           V="${GITHUB_REF_NAME#v}"
-          node -e "const c=require('./changelog/$V.json');console.log('NOTES<<EOF\n'+c.headline+'\n\n'+c.stories.map(s=>'- **'+s.title+'** — '+s.body).join('\n')+'\nEOF')" >> "$GITHUB_OUTPUT"
+          B="${V%%-*}"
+          F="./changelog/$V.json"
+          [ -f "$F" ] || F="./changelog/$B.json"
+          if [ -f "$F" ]; then
+            node -e "const c=require('$F');console.log('NOTES<<EOF\n'+c.headline+'\n\n'+c.stories.map(s=>'- **'+s.title+'** — '+s.body).join('\n')+'\nEOF')" >> "$GITHUB_OUTPUT"
+          else
+            printf 'NOTES<<EOF\nVersão de teste %s.\nEOF\n' "$V" >> "$GITHUB_OUTPUT"
+          fi
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -41,5 +52,6 @@ jobs:
           releaseName: "Halation ${{ github.ref_name }}"
           releaseBody: ${{ steps.notes.outputs.NOTES }}
           releaseDraft: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
           includeUpdaterJson: true
           args: ${{ matrix.args }}
