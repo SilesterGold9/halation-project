@@ -1,3 +1,4 @@
+import { fieldHandles } from '../handles';
 import { CHK, fieldControls, group, NC, R, SEL } from '../controls';
 import type { Ctx, DrawFn, Layer, LayerTypeDef, Params } from '../types';
 import { clamp, hash2, makeNoise, palAt, rgb, rgba, TAU, useCols, type Noise } from '../util';
@@ -163,6 +164,7 @@ const draw = (mode: 'halftone' | 'dotmatrix'): DrawFn => (ctx, w, h, L, S) => dr
 
 export const dotmatrix: LayerTypeDef = {
   id: 'dotmatrix',
+  handles: fieldHandles,
   name: 'Dot matrix',
   blurb: 'Pontos em níveis, como um ecrã LED.',
   draw: draw('dotmatrix'),
@@ -203,6 +205,7 @@ export const dotmatrix: LayerTypeDef = {
 
 export const halftone: LayerTypeDef = {
   id: 'halftone',
+  handles: fieldHandles,
   name: 'Halftone',
   blurb: 'Meios-tons clássicos de impressão, em várias formas.',
   draw: draw('halftone'),

@@ -2,7 +2,7 @@ import { blurFast } from '../blur';
 import { CHK, group, NC, R, SEL } from '../controls';
 import type { Ctx, DrawFn, Layer, LayerTypeDef } from '../types';
 import { clamp, makeLUT, makeNoise, makeSurface, mulberry, smoothstep, TAU, ctx2d, useCols } from '../util';
-import { centerHandles } from '../handles';
+import { aberrationHandles, glowHandles, kaleidoHandles, vignetteHandles, warpHandles } from '../handles';
 
 /* ============================== utilitários de pós-processo ============================== */
 
@@ -169,7 +169,7 @@ const drawAberration: DrawFn = (ctx, w, h, L, S) => {
 
 export const aberration: LayerTypeDef = {
   id: 'aberration',
-  handles: centerHandles('cx', 'cy', 'Mover o centro da aberração'),
+  handles: aberrationHandles,
   name: 'Aberração cromática',
   blurb: 'Separa os canais RGB, como uma lente barata. Dá logo cara de analógico.',
   post: true,
@@ -308,6 +308,7 @@ const drawBloom: DrawFn = (ctx, w, h, L, S) => bloomPass(ctx, ctx, w, h, L, S);
 
 export const bloom: LayerTypeDef = {
   id: 'bloom',
+  handles: glowHandles,
   name: 'Bloom',
   blurb: 'As zonas mais claras ganham um brilho suave à volta.',
   post: true,
@@ -369,6 +370,7 @@ const drawHalation: DrawFn = (ctx, w, h, L, S) => halationPass(ctx, ctx, w, h, L
 
 export const halation: LayerTypeDef = {
   id: 'halation',
+  handles: glowHandles,
   name: 'Halation',
   blurb: 'O halo vermelho que a luz forte deixa na película.',
   post: true,
@@ -410,6 +412,7 @@ const drawVignette: DrawFn = (ctx, w, h, L) => paintVignette(ctx, w, h, L, L.p.a
 
 export const vignette: LayerTypeDef = {
   id: 'vignette',
+  handles: vignetteHandles,
   name: 'Vinheta',
   blurb: 'Escurece (ou clareia) os cantos para puxar o olhar para o centro.',
   post: true,
@@ -584,7 +587,7 @@ const drawWarp: DrawFn = (ctx, w, h, L, S) => {
 
 export const warp: LayerTypeDef = {
   id: 'warp',
-  handles: centerHandles('cx', 'cy', 'Mover o centro da deformação'),
+  handles: warpHandles,
   name: 'Distorção',
   blurb: 'Turbilhão, ondulação, lente ou fluxo orgânico: derrete tudo o que está por baixo.',
   post: true,
@@ -639,7 +642,7 @@ const drawKaleido: DrawFn = (ctx, w, h, L, S) => {
 
 export const kaleido: LayerTypeDef = {
   id: 'kaleido',
-  handles: centerHandles('cx', 'cy', 'Mover o centro do caleidoscópio'),
+  handles: kaleidoHandles,
   name: 'Caleidoscópio',
   blurb: 'Espelha uma fatia da imagem à volta de um centro. Mandalas num clique.',
   post: true,

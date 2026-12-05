@@ -1,0 +1,11 @@
+{
+  "version": "2.9.0",
+  "date": "2026-12-05",
+  "headline": "Handles novos, novidades fluidas",
+  "stories": [
+    { "tag": "novo", "title": "Handles refeitos", "body": "Pontos de pegar maiores e fáceis de acertar, que se veem sobre qualquer fundo. Imantam ao centro, aos terços e às margens (Ctrl desliga), mostram o valor ao vivo enquanto arrastas, e Esc cancela." },
+    { "tag": "novo", "title": "Mais coisas para arrastar", "body": "Ângulo do gradiente, direção da aberração, rotação e origem do caleidoscópio, onde a vinheta começa e acaba, raio do bloom e do halation, e a origem e a direção do pontilhado e do meio-tom." },
+    { "tag": "melhor", "title": "Duplo clique repõe, setas afinam", "body": "Duplo clique num handle repõe o valor original. Com o handle focado, as setas movem 1 px e Shift move 10." },
+    { "tag": "corrigido", "title": "Novidades sem engasgos", "body": "A arte das novidades desenha-se de grosso para fino e a novidade que estás a ver passa à frente: nunca mais um gradiente parado, nem um vídeo aos soluços ao início." }
+  ]
+}

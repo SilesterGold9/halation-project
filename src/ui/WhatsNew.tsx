@@ -1,7 +1,7 @@
 import { ArrowRight, Check, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import { clearStoryArt, loopFor, prefetchStories } from '../lib/storyart';
+import { clearStoryArt, focusStory, loopFor, prefetchStories } from '../lib/storyart';
 import { ART_FRAMES, ART_MOTION } from '../lib/storyscene';
 import type { Story } from '../lib/changelog';
 import { APP_VERSION, useUpdater } from '../lib/updater';
@@ -15,53 +15,69 @@ const STORY_MS = 6500;
  * (ver storyscene.ts). Normalmente já está pronto, porque foi pedido em segundo plano assim que as novidades se conheceram.
  * Os frames são misturados uns com os outros, por isso o movimento é suave mesmo com poucos frames.
  */
-function Art({ story, i }: { story: Story; i: number }) {
+function Art({ story, next, i }: { story: Story; next?: Story; i: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const [ok, setOk] = useState(false);
+  const [state, setState] = useState<'none' | 'low' | 'live'>('none');
   useEffect(() => {
-    setOk(false);
-    prefetchStories([story]);
-    const L = loopFor(story);
-    if (!L) return;
+    setState('none');
+    focusStory(story, next);
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let raf = 0,
-      shown = false;
+      shown: 'none' | 'low' | 'live' = 'none';
     const t0 = performance.now();
+    const N = ART_FRAMES;
     const draw = (now: number) => {
       const c = ref.current,
-        fs = L.frames;
-      if (c && fs.length) {
-        if (c.width !== fs[0].width) {
-          c.width = fs[0].width;
-          c.height = fs[0].height;
-        }
+        L = loopFor(story);
+      if (c && L) {
+        const ready: number[] = [];
+        for (let k = 0; k < N; k++) if (L.frames[k]) ready.push(k);
         const x = c.getContext('2d')!;
-        const pos = reduce ? 0 : ((now - t0) / 1000 / ART_MOTION.duration) * ART_FRAMES;
-        const a = Math.floor(pos) % fs.length,
-          f = pos - Math.floor(pos);
-        x.globalAlpha = 1;
-        x.drawImage(fs[a], 0, 0);
-        // só mistura com o frame seguinte se existir; no fim do loop volta ao primeiro
-        const nxt = fs[(a + 1) % fs.length];
-        if (f > 0 && nxt !== fs[a] && (L.done || a + 1 < fs.length)) {
-          x.globalAlpha = f;
-          x.drawImage(nxt, 0, 0);
+        if (ready.length) {
+          const f0 = L.frames[ready[0]]!;
+          if (c.width !== f0.width) {
+            c.width = f0.width;
+            c.height = f0.height;
+          }
+          // posição no loop, em tempo real; mistura os dois frames prontos que a rodeiam, estejam onde estiverem
+          const pos = reduce ? 0 : (((now - t0) / 1000 / ART_MOTION.duration) % 1) * N;
+          let prev = -1,
+            nxt = -1;
+          for (const k of ready) {
+            if (k <= pos) prev = k;
+            else if (nxt < 0) nxt = k;
+          }
+          const pIdx = prev >= 0 ? prev : ready[ready.length - 1] - N;
+          const nIdx = nxt >= 0 ? nxt : ready[0] + N;
+          const A = L.frames[((pIdx % N) + N) % N]!,
+            B = L.frames[nIdx % N]!;
           x.globalAlpha = 1;
-        }
-        if (!shown) {
-          shown = true;
-          setOk(true);
+          x.drawImage(A, 0, 0);
+          if (B !== A && !reduce) {
+            const t = (pos - pIdx) / (nIdx - pIdx);
+            x.globalAlpha = t * t * (3 - 2 * t);
+            x.drawImage(B, 0, 0);
+            x.globalAlpha = 1;
+          }
+          if (shown !== 'live') (shown = 'live'), setState('live');
+        } else if (L.low) {
+          if (shown === 'none') {
+            c.width = c.height = 96;
+            x.drawImage(L.low, 0, 0);
+            shown = 'low';
+            setState('low');
+          }
         }
       }
-      if (!reduce || !shown) raf = requestAnimationFrame(draw);
+      if (!reduce || shown !== 'live') raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [story.title, story.look]);
+  }, [story.title, story.look, next?.title]);
   const c = FALLBACK[i % FALLBACK.length];
   return (
     <div className="wn-art" style={{ background: `radial-gradient(120% 90% at 20% 10%, ${c}, #140d0b 70%)` }}>
-      <canvas ref={ref} data-ok={ok} aria-hidden />
+      <canvas ref={ref} data-ok={state !== 'none'} data-low={state === 'low'} aria-hidden />
     </div>
   );
 }
@@ -129,7 +145,7 @@ export function WhatsNew() {
               <AnimatePresence mode="wait" initial={false}>
                 {!last ? (
                   <motion.div key={i} className="wn-card" initial={{ opacity: 0, x: 28 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -28 }} transition={{ duration: 0.22 }}>
-                    <Art story={stories[i]} i={i} />
+                    <Art story={stories[i]} next={stories[i + 1]} i={i} />
                     <span className="wn-tag" data-t={stories[i].tag}>{TAGS[stories[i].tag]}</span>
                     <h2>{stories[i].title}</h2>
                     <p>{stories[i].body}</p>

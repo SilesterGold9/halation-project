@@ -141,11 +141,24 @@ export interface Handle {
   /** Posição no espaço da cena (px). */
   x: number;
   y: number;
-  kind?: 'point' | 'ring' | 'orbit';
+  /** point = mover; ring = tamanho; radius = raio sobre um círculo guia; angle = ângulo à volta de um centro; orbit = rodar em 3D */
+  kind?: 'point' | 'ring' | 'orbit' | 'angle' | 'radius';
+  /** Nome curto, mostrado ao passar o rato ("Centro do gradiente"). */
   label?: string;
+  /** Dica de uma linha com os modificadores ("Shift: de 15° em 15°"). */
+  hint?: string;
   /** Liga com uma linha ao handle anterior. */
   join?: boolean;
-  /** Parâmetros novos quando o handle é arrastado para (x,y). `start` = parâmetros ao pegar; (x0,y0) = ponto onde se pegou. */
+  /** Linha guia desde este ponto até ao handle (ângulos e raios). */
+  from?: { x: number; y: number };
+  /** Círculo guia, desenhado a tracejado (raios e ângulos). */
+  circle?: { x: number; y: number; r: number };
+  /** Imanta ao centro, aos terços e às margens da tela (por omissão só os handles de posição). */
+  snap?: boolean;
+  /**
+   * Parâmetros novos quando o handle vai para (x,y): a posição do handle, não a do cursor, por isso não salta ao pegar.
+   * `start` = parâmetros ao pegar; (x0,y0) = onde o handle estava ao pegar.
+   */
   set: (start: Params, x: number, y: number, o: { x0: number; y0: number; alt: boolean; shift: boolean; w: number; h: number; S: number }) => Params;
 }
 

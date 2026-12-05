@@ -381,7 +381,9 @@ function ribbonHandles(L: Layer, w: number, h: number, S: number): Handle[] {
       x: sx,
       y: sy,
       join: i > 0,
-      label: `Ponto ${i + 1}. Arrasta para mover; com Alt, na vertical, muda a profundidade.`,
+      label: `Ponto ${i + 1}`,
+      hint: 'Alt + arrastar na vertical: profundidade',
+      snap: false,
       set: (start, x, y, o) => {
         const c2 = camera(start);
         const z0 = start[pk(i, 'z')];
@@ -411,6 +413,7 @@ function ribbonHandles(L: Layer, w: number, h: number, S: number): Handle[] {
     x: wx,
     y: wy,
     label: 'Largura da fita',
+    snap: false,
     set: (start, x, y, o) => {
       const [cx, cy] = camera(start).proj(mid.pos, o.w, o.h, o.S);
       return { width: +clamp(Math.hypot(x - cx, y - cy) / (o.S * start.scale), 0.02, 0.4).toFixed(3) };
