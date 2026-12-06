@@ -35,6 +35,7 @@ export type LayerTypeId =
   | 'image'
   | 'text'
   | 'shape'
+  | 'blackhole'
   | 'ditherfx';
 
 export interface RangeControl {

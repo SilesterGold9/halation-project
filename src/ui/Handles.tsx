@@ -199,7 +199,7 @@ export function HandlesToggle() {
   const set = useUI((s) => s.setHandles);
   if (!sel || !TYPES[sel.type].handles) return null;
   return (
-    <button className="btn sub sm hdl-toggle" aria-pressed={on} onClick={() => set(!on)} title="Mostrar / esconder handles">
+    <button className="btn sub sm hdl-toggle" aria-pressed={on} onPointerDown={(e) => e.stopPropagation()} onClick={() => set(!on)} title="Mostrar / esconder handles">
       <Move3d size={14} /> Handles {on ? 'ligados' : 'desligados'}
     </button>
   );

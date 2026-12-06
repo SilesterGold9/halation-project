@@ -5,6 +5,7 @@ import { ditherfx } from './layers/ditherfx';
 import { image } from './layers/image';
 import { text } from './layers/text';
 import { shape } from './layers/shape';
+import { blackhole } from './layers/blackhole';
 import { gradient } from './layers/gradient';
 import { grain } from './layers/grain';
 import { thinfilm } from './layers/film';
@@ -25,6 +26,7 @@ export const LAYER_TYPES: LayerTypeDef[] = [
   thinfilm,
   reaction,
   chladni,
+  blackhole,
   attractor,
   phyllotaxis,
   blobs,

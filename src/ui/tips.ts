@@ -2,6 +2,7 @@ import type { LayerTypeId } from '../engine/types';
 
 /** Uma dica curta, mostrada uma única vez, na primeira vez que se seleciona cada tipo de camada. */
 export const TIPS: Record<LayerTypeId, string> = {
+  blackhole: 'Inclina o disco quase de lado (cerca de 80°) para o halo de lente por cima e por baixo. Põe um Bloom e um pouco de grão por cima.',
   shape: 'Arrasta o ponto do meio para mover, o de fora para rodar e o do círculo para o tamanho. Duplica com Ctrl+D para fazer um padrão.',
   text: 'Põe uma imagem ou textura por cima do texto e liga «Recortar pela camada de baixo»: o texto passa a ser a máscara.',
   gradient: 'Em «malha» as cores formam manchas suaves.',

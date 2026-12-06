@@ -1,4 +1,4 @@
-import { Copy, Dices, Image as ImageIcon, Eye, EyeOff, GripVertical, Plus, Trash2 } from 'lucide-react';
+import { Copy, CornerDownRight, Dices, Image as ImageIcon, Eye, EyeOff, GripVertical, Plus, Trash2 } from 'lucide-react';
 import { AnimatePresence, Reorder, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { generatePalette, PALETTES } from '../engine/palettes';
@@ -41,8 +41,14 @@ function AddLayer() {
   const setOpen = useUI((s) => s.setAddOpen);
   const addLayer = useStore((s) => s.addLayer);
   const [q, setQ] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!open) setQ('');
+    else {
+      // foco sem deixar o browser mexer no scroll da página
+      const t = setTimeout(() => searchRef.current?.focus({ preventScroll: true }), 60);
+      return () => clearTimeout(t);
+    }
   }, [open]);
   const norm = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const nq = norm(q.trim());
@@ -72,7 +78,7 @@ function AddLayer() {
       <input
         className="add-search"
         placeholder="Procura: glow, chrome, 3D…"
-        autoFocus
+        ref={searchRef}
         value={q}
         onChange={(e) => setQ(e.target.value)}
         onKeyDown={(e) => {
@@ -146,7 +152,7 @@ function NameField({ layer }: { layer: Layer }) {
   );
 }
 
-function LayerRow({ layer, selected }: { layer: Layer; selected: boolean }) {
+function LayerRow({ layer, selected, onDrop }: { layer: Layer; selected: boolean; onDrop: () => void }) {
   const select = useStore((s) => s.select);
   const patch = useStore((s) => s.patchLayer);
   const dup = useStore((s) => s.duplicateLayer);
@@ -155,16 +161,17 @@ function LayerRow({ layer, selected }: { layer: Layer; selected: boolean }) {
   return (
     <Reorder.Item
       value={layer.id}
+      onDragEnd={onDrop}
       className="layer"
       data-sel={selected}
       data-off={!layer.visible}
       data-clip={!!layer.clip}
       onClick={() => select(layer.id)}
-      initial={{ opacity: 0, x: -10 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: -14, transition: { duration: 0.12 } }}
-      whileDrag={{ scale: 1.02, zIndex: 5, boxShadow: '0 10px 30px rgba(0,0,0,.35)' }}
-      transition={{ type: 'spring', stiffness: 520, damping: 38 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, transition: { duration: 0.1 } }}
+      whileDrag={{ scale: 1.015, zIndex: 5 }}
+      transition={{ type: 'spring', stiffness: 700, damping: 46, mass: 0.6 }}
     >
       <GripVertical size={14} className="grip" aria-hidden />
       <button
@@ -183,6 +190,22 @@ function LayerRow({ layer, selected }: { layer: Layer; selected: boolean }) {
       <Icon size={15} className="lico" aria-hidden />
       <NameField layer={layer} />
       <span className="acts">
+        {!TYPES[layer.type].post && (
+          <button
+            className="btn icon xs clipbtn"
+            data-on={!!layer.clip}
+            aria-pressed={!!layer.clip}
+            aria-label="Recortar pela camada de baixo"
+            title={layer.clip ? 'Deixar de recortar pela camada de baixo' : 'Recortar pela camada de baixo: só aparece onde a de baixo tem pixels'}
+            onClick={(e) => {
+              e.stopPropagation();
+              patch(layer.id, { clip: layer.clip ? undefined : true });
+            }}
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            <CornerDownRight size={13} />
+          </button>
+        )}
         <button className="btn icon xs" aria-label="Duplicar" title={`Duplicar (${MOD}+D)`} onClick={(e) => { e.stopPropagation(); dup(layer.id); }} onPointerDown={(e) => e.stopPropagation()}>
           <Copy size={13} />
         </button>
@@ -190,6 +213,15 @@ function LayerRow({ layer, selected }: { layer: Layer; selected: boolean }) {
           <Trash2 size={13} />
         </button>
       </span>
+      {!!layer.fx?.length && (
+        <div className="fx-sub" aria-label="Efeitos desta camada">
+          {layer.fx.map((f) => (
+            <span key={f.id} className="fx-tag" data-off={!f.visible} title={`Efeito só nesta camada: ${TYPES[f.type].name}`}>
+              {TYPES[f.type].name}
+            </span>
+          ))}
+        </div>
+      )}
     </Reorder.Item>
   );
 }
@@ -256,6 +288,16 @@ export function LayersPanel() {
   const selectedId = useStore((s) => s.selectedId);
   const setOrder = useStore((s) => s.setOrder);
   const top = layers.slice().reverse();
+  // durante o arrasto a ordem muda só aqui (barato); a cena é atualizada uma única vez, quando largas
+  const [local, setLocal] = useState<string[] | null>(null);
+  const ids = top.map((l) => l.id);
+  const byId = new Map(top.map((l) => [l.id, l]));
+  const live = local && local.length === ids.length && local.every((id) => byId.has(id)) ? local : null;
+  const order = live ?? ids;
+  const drop = () => {
+    if (live) setOrder(live);
+    setLocal(null);
+  };
   return (
     <aside className="rail" aria-label="Camadas">
       <div className="panel-head">
@@ -270,10 +312,10 @@ export function LayersPanel() {
             Ainda sem camadas. Adiciona uma ou carrega em <b>Surpreende-me</b>.
           </p>
         ) : (
-          <Reorder.Group axis="y" values={top.map((l) => l.id)} onReorder={setOrder} className="layer-list" as="ul">
+          <Reorder.Group axis="y" values={order} onReorder={setLocal} className="layer-list" as="ul">
             <AnimatePresence initial={false}>
-              {top.map((l) => (
-                <LayerRow key={l.id} layer={l} selected={l.id === selectedId} />
+              {order.map((id) => (
+                <LayerRow key={id} layer={byId.get(id)!} selected={id === selectedId} onDrop={drop} />
               ))}
             </AnimatePresence>
           </Reorder.Group>

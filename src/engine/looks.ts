@@ -161,4 +161,38 @@ export const LOOKS: Look[] = [
       return { ...sc, w: 1080, h: 1350 };
     },
   },
+  {
+    id: 'gargantua',
+    name: 'Gargantua',
+    blurb: 'Buraco negro com disco de acreção e halo de lente, em tons quentes',
+    build: () => {
+      const sc = make(
+        'Fire',
+        [
+          ['blackhole', (l) => ((l.colors = ['#1a0a02', '#8a3a0c', '#e8862a', '#ffd9a0', '#fff8ea']), Object.assign(l.p, { size: 0.24, tilt: 84, discOut: 7, bright: 2.6, stars: 0.5, y: 0.02 }))],
+          ['bloom', (l) => Object.assign(l.p, { threshold: 0.55 })],
+          ['grain', (l) => (l.p.amount = 0.22)],
+        ],
+        211,
+      );
+      return { ...sc, bg: '#020104', transparent: false, w: 1920, h: 1080 };
+    },
+  },
+  {
+    id: 'quasar',
+    name: 'Quasar azul',
+    blurb: 'Buraco negro visto mais de cima, com disco azul e estrelas deformadas',
+    build: () => {
+      const sc = make(
+        'Aurora',
+        [
+          ['blackhole', (l) => ((l.colors = ['#030a1c', '#0d4d8a', '#2aa4e8', '#a8e4ff', '#f2fbff']), Object.assign(l.p, { size: 0.2, tilt: 62, rot: 18, discOut: 6, bright: 2.4, doppler: 0.5, stars: 0.7, lens: 1.2 }))],
+          ['bloom', (l) => Object.assign(l.p, { threshold: 0.5 })],
+          ['grain', (l) => (l.p.amount = 0.2)],
+        ],
+        223,
+      );
+      return { ...sc, bg: '#01030a', transparent: false, w: 1920, h: 1080 };
+    },
+  },
 ];

@@ -739,7 +739,7 @@ html[data-motion='reduce'] .ob-burst { display: none; }
 .hdl:hover .hdl-tip, .hdl:focus-visible .hdl-tip, .hdl[data-active='true'] .hdl-tip { opacity: 1; transform: translate(-50%, 0) scale(1); }
 .hdl[data-flip='true']:hover .hdl-tip, .hdl[data-flip='true']:focus-visible .hdl-tip, .hdl[data-flip='true'][data-active='true'] .hdl-tip { transform: translate(0, 0) scale(1); }
 @media (pointer: coarse) { .hdl-dot { width: 18px; height: 18px; } }
-.hdl-toggle { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 6; }
+.hdl-toggle { position: absolute; left: 0; right: 0; margin: 0 auto; width: max-content; bottom: 14px; z-index: 6; transition: background var(--dur), box-shadow var(--dur), transform var(--dur); }
 @media (prefers-reduced-motion: reduce) { .hdl-dot, .hdl-tip, .hdl-guide line, .hdl-guide circle { transition: none; } }
 
 /* Surpreende-me: menu de modos */
@@ -822,7 +822,7 @@ html[data-motion='reduce'] .ob-burst { display: none; }
 .dtab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dtab:hover { background: var(--hover); color: var(--txt); }
 .dtab[data-on='true'] { background: var(--raised); color: var(--txt); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
-.dtab-x { display: grid; place-items: center; width: 18px; height: 18px; flex: none; border: 0; border-radius: 50%; background: transparent; color: inherit; opacity: .5; cursor: pointer; }
+.dtab-x { position: relative; display: grid; place-items: center; width: 18px; height: 18px; flex: none; border: 0; border-radius: 50%; background: transparent; color: inherit; opacity: .5; cursor: pointer; }
 .dtab-x:hover { opacity: 1; background: var(--hover); }
 .dtab-add { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border: 0; border-radius: 50%; background: transparent; color: var(--mut); cursor: pointer; }
 .dtab-add:hover:not(:disabled) { background: var(--hover); color: var(--txt); }
@@ -865,3 +865,15 @@ html[data-motion='reduce'] .ob-burst { display: none; }
 .fb-done { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 16px 20px; text-align: center; }
 .fb-done p { margin: 0; max-width: 40ch; color: var(--mut); font-size: 13px; line-height: 1.5; }
 .fb-row { display: flex; gap: 8px; margin-top: 8px; }
+
+/* ---- camadas: botão de recorte e efeitos da camada ---- */
+.layer:has(.fx-sub) { flex-wrap: wrap; }
+.fx-sub { flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0 2px 52px; }
+.fx-tag { font-size: 10.5px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--mut); }
+.fx-tag[data-off="true"] { opacity: .5; text-decoration: line-through; }
+.clipbtn[data-on="true"] { color: var(--acc); }
+.layer .acts .clipbtn:not([data-on="true"]) { opacity: .75; }
+
+.dtab-x::after { content: ''; position: absolute; inset: -4px; }
+.layer { will-change: transform; touch-action: none; }
+.layer-list { overflow-anchor: none; }

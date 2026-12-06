@@ -184,3 +184,10 @@ export const shapeHandles = many(
   angleHandle('rot', 'Rodar a forma', fromPos('x', 'y'), 0.3),
   radiusHandle('size', 'Tamanho da forma', fromPos('x', 'y'), 0.03, 1.4, 2),
 );
+
+/** Buraco negro: mover, rodar o disco e mudar o tamanho da sombra. */
+export const blackholeHandles = many(
+  centerHandle('x', 'y', 'Mover o buraco negro', 1),
+  angleHandle('rot', 'Rodar o disco', fromPos('x', 'y'), 0.36),
+  radiusHandle('size', 'Tamanho da sombra', fromPos('x', 'y'), 0.06, 0.7, 2),
+);

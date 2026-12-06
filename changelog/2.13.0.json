@@ -1,0 +1,42 @@
+{
+  "version": "2.13.0",
+  "date": "2026-12-06",
+  "headline": "Buracos negros",
+  "stories": [
+    {
+      "tag": "novo",
+      "title": "Camada Buraco negro",
+      "body": "Sombra, anel de fotões, disco de acreção com halo de lente por cima e por baixo, efeito Doppler e estrelas deformadas, ao estilo Gargantua. Inclina o disco, muda o tamanho e arrasta-o no palco."
+    },
+    {
+      "tag": "novo",
+      "title": "Gargantua e Quasar azul",
+      "body": "Dois looks novos para começar: um buraco negro visto quase de lado, em tons quentes, e outro visto mais de cima, com disco azul."
+    },
+    {
+      "tag": "melhor",
+      "title": "Recorte à mão",
+      "body": "Cada camada tem agora um botão de recorte na própria linha, e os efeitos que lhe pertencem aparecem por baixo do nome."
+    },
+    {
+      "tag": "corrigido",
+      "title": "Arrastar camadas ficou fluido",
+      "body": "A ordem só é gravada quando largas a camada, em vez de a cada troca, e a animação passou a ser mais curta e firme. Acabou o tremer ao arrastar."
+    },
+    {
+      "tag": "corrigido",
+      "title": "Botão Handles",
+      "body": "Já não foge quando passas o rato por cima e o clique liga e desliga os handles como devia."
+    },
+    {
+      "tag": "corrigido",
+      "title": "Lista de \"+ Camada\"",
+      "body": "A lista abria cortada, fora do ecrã. Agora abre sempre no sítio certo e cabe na janela."
+    },
+    {
+      "tag": "melhor",
+      "title": "Fechar separadores",
+      "body": "O botão de fechar dos separadores tem uma área de clique maior, mais fácil de acertar."
+    }
+  ]
+}

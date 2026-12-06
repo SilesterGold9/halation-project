@@ -24,9 +24,13 @@ export function Popover({ open, onOpenChange, trigger, children, align = 'start'
   const pop = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<CSSProperties>({});
   const [flipped, setFlipped] = useState(!!up);
+  const [placed, setPlaced] = useState(false);
 
   useLayoutEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setPlaced(false);
+      return;
+    }
     const place = () => {
       const r = wrap.current?.getBoundingClientRect();
       if (!r) return;
@@ -42,10 +46,11 @@ export function Popover({ open, onOpenChange, trigger, children, align = 'start'
         st.bottom = vh - r.top + 8;
         st.maxHeight = r.top - 16;
       } else {
-        st.top = r.bottom + 8;
-        st.maxHeight = vh - r.bottom - 16;
+        st.top = Math.max(8, r.bottom + 8);
+        st.maxHeight = Math.max(160, vh - st.top - 16);
       }
       setPos(st);
+      setPlaced(true);
     };
     place();
     addEventListener('resize', place);
@@ -84,7 +89,7 @@ export function Popover({ open, onOpenChange, trigger, children, align = 'start'
               className={`pop ${className}`}
               data-align={align}
               data-up={flipped ? '' : undefined}
-              style={pos}
+              style={placed ? pos : { position: 'fixed', top: 0, left: 0, visibility: 'hidden' }}
               initial={{ opacity: 0, scale: 0.96, y: flipped ? 6 : -6 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.1 } }}
