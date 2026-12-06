@@ -64,6 +64,7 @@ export function buildCommands(): Command[] {
     { id: 'doc-close', group: 'Projeto', title: 'Fechar este projeto', keys: `${MOD}+W`, run: () => useDocs.getState().close(useDocs.getState().active) },
     { id: 'doc-reopen', group: 'Projeto', title: 'Reabrir o último projeto fechado', keys: `${MOD}+⇧+T`, run: () => useDocs.getState().reopen() },
     { id: 'doc-next', group: 'Projeto', title: 'Projeto seguinte', keys: `${MOD}+Tab`, run: () => useDocs.getState().step(1) },
+    { id: 'feedback', group: 'Ajuda', title: 'Enviar feedback ou reportar um problema…', run: () => ui.setFeedbackOpen(true) },
     { id: 'formats', group: 'Ações', title: 'Exportar em vários formatos…', run: () => ui.setFormatsOpen(true) },
     { id: 'examples', group: 'Ajuda', title: 'Ver exemplos e casos de uso', run: () => ui.openExamples() },
     { id: 'settings', group: 'Ajuda', title: 'Definições', keys: `${MOD}+,`, run: () => ui.openSettings() },

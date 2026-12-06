@@ -15,7 +15,7 @@ export interface DiagResult {
   totalMs: number;
 }
 
-const gpuName = () => {
+export const gpuName = () => {
   try {
     const c = document.createElement('canvas');
     const gl = (c.getContext('webgl') || c.getContext('experimental-webgl')) as WebGLRenderingContext | null;

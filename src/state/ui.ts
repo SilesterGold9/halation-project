@@ -45,6 +45,8 @@ interface UI {
   openStart: (tab?: UI['startTab']) => void;
   setStartOpen: (o: boolean) => void;
   formatsOpen: boolean;
+  feedbackOpen: boolean;
+  setFeedbackOpen: (b: boolean) => void;
   setFormatsOpen: (b: boolean) => void;
   examplesOpen: boolean;
   openExamples: () => void;
@@ -120,6 +122,8 @@ export const useUI = create<UI>((set, get) => ({
   openStart: (tab) => set((s) => ({ startOpen: true, startTab: tab ?? s.startTab })),
   setStartOpen: (startOpen) => set({ startOpen }),
   formatsOpen: false,
+  feedbackOpen: false,
+  setFeedbackOpen: (feedbackOpen) => set({ feedbackOpen }),
   setFormatsOpen: (formatsOpen) => set({ formatsOpen }),
   examplesOpen: false,
   openExamples: () => set({ examplesOpen: true }),

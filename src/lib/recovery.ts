@@ -22,6 +22,15 @@ const put = (v: string) => {
  */
 export function startRecovery() {
   const crashed = get() === 'open';
+  if (crashed) {
+    // guarda o que estava a ser desenhado quando a sessão anterior acabou mal (vai no relatório de feedback)
+    try {
+      const j = localStorage.getItem('halation-lastjob');
+      if (j) localStorage.setItem('halation-crashjob', j);
+    } catch {
+      /* ignora */
+    }
+  }
   put('open');
   const close = () => put('closed');
   addEventListener('pagehide', close);

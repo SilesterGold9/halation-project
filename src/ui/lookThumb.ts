@@ -12,7 +12,10 @@ export function lookThumb(look: Look): Promise<ImageBitmap> {
     p = new Promise<ImageBitmap>((resolve, reject) => {
       chain = chain.then(async () => {
         try {
-          const s = { ...look.build(), w: SIZE, h: SIZE, transparent: false };
+          // modo seguro: se a última sessão acabou mal a desenhar texto ou formas, não as desenhamos nas miniaturas
+          const built = look.build();
+          if (built.layers.some((l) => l.type === 'text' || l.type === 'shape') && /"(text|shape)/.test(localStorage.getItem('halation-crashjob') || '')) throw new Error('modo seguro');
+          const s = { ...built, w: SIZE, h: SIZE, transparent: false };
           resolve(await renderer.bitmap(s, SIZE, SIZE, { skipDither: true }).promise);
         } catch (e) {
           cache.delete(look.id);

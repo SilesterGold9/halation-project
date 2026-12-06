@@ -98,7 +98,7 @@ function AddLayer() {
                 transition={{ delay: 0.012 * (i + gi * 3), duration: 0.16 }}
                 onClick={() => pickType(T)}
               >
-                {T.id === 'image' ? <span className="thumb thumb-ico"><TYPE_ICONS.image size={22} /></span> : <Thumb type={T.id} />}
+                {T.id === 'image' || T.id === 'text' || T.id === 'shape' ? <span className="thumb thumb-ico">{(() => { const I = TYPE_ICONS[T.id]; return <I size={22} />; })()}</span> : <Thumb type={T.id} />}
                 <span>{T.name}</span>
               </motion.button>
             ))}

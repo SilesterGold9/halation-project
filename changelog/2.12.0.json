@@ -1,0 +1,22 @@
+{
+  "version": "2.12.0",
+  "date": "2026-12-05",
+  "headline": "Fala connosco, e mais estável",
+  "stories": [
+    {
+      "tag": "novo",
+      "title": "Feedback dentro da app",
+      "body": "Botão Feedback no rodapé: reporta um problema, sugere uma ideia ou deixa um elogio, sem criar conta. Podes anexar uma captura da tua cena e ver exatamente o que vai ser enviado."
+    },
+    {
+      "tag": "novo",
+      "title": "Sem internet também funciona",
+      "body": "Se não houver ligação, o feedback fica guardado e segue sozinho quando a internet voltar. Podes também copiá-lo ou mandá-lo por WhatsApp."
+    },
+    {
+      "tag": "corrigido",
+      "title": "Janela de erro nas galerias",
+      "body": "Abrir os looks ou a lista de camadas podia fazer a janela morrer. As fontes carregam de forma mais segura, as miniaturas de texto e formas deixam de ser desenhadas na lista, e se uma sessão acabar mal a app deixa de as desenhar até ao próximo arranque."
+    }
+  ]
+}

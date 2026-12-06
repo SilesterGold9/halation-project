@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, Compass, Info, Minus, Plus, ScanLine, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Compass, Info, MessageSquare, Minus, Plus, ScanLine, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { MOD } from '../lib/platform';
 import { useStore } from '../state/store';
@@ -52,6 +52,9 @@ export function StatusBar() {
       </button>
       <button className="btn ghost xs" onClick={() => useDiscover.setState((d) => ({ open: !d.open }))} title="O que ainda podes descobrir">
         <Compass size={13} /> Descobre{unfound > 0 && <em className="disc-badge tnum">{unfound}</em>}
+      </button>
+      <button className="btn ghost xs" onClick={() => useUI.getState().setFeedbackOpen(true)} title="Enviar feedback ou reportar um problema">
+        <MessageSquare size={13} /> Feedback
       </button>
       <button className="btn ghost xs" onClick={() => setHelp(true)} title="Atalhos (?)">
         <kbd>?</kbd>

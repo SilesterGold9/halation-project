@@ -11,6 +11,7 @@ import { WhatsNew } from './WhatsNew';
 import { CommandPalette } from './CommandPalette';
 import { Examples } from './Examples';
 import { Formats } from './Formats';
+import { Feedback } from './Feedback';
 import { Settings } from './Settings';
 import { Discover } from './Discover';
 import { Greeting } from './Greeting';
@@ -18,6 +19,7 @@ import { Keepsake } from './Keepsake';
 import { Checklist } from './Checklist';
 import { detectSteps, useProgress } from '../state/progress';
 import { startRecovery } from '../lib/recovery';
+import { startFeedbackQueue } from '../lib/feedback';
 import { startOpenWith } from '../lib/openWith';
 import { startUpdater } from '../lib/updater';
 import { Onboarding } from './Onboarding';
@@ -231,6 +233,7 @@ export function App() {
   }, []);
   useEffect(() => {
     startRecovery();
+    startFeedbackQueue();
     startOpenWith();
   }, []);
   useEffect(() => {
@@ -255,6 +258,7 @@ export function App() {
         <Settings />
         <Examples />
         <Formats />
+        <Feedback />
         <Greeting />
         <Keepsake />
         <Checklist />

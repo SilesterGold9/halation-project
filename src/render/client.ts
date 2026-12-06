@@ -87,6 +87,7 @@ class RenderClient {
     const promise = (async () => {
       const useWorker = await this.ready;
       if (cancelled) throw new Aborted();
+      noteJob(scene, w, h);
       if (useWorker && this.worker) {
         return new Promise<T>((resolve, reject) => {
           this.pending.set(id, { resolve, reject, onProgress: opts.onProgress });
@@ -128,6 +129,23 @@ class RenderClient {
   /** PNG final. */
   png(scene: Scene, w: number, h: number, opts: Opts = {}) {
     return this.run<Blob>(scene, w, h, true, opts);
+  }
+}
+
+/**
+ * Migalha de pão: o último render pedido, guardado (no máximo de 400 em 400 ms). Se a janela morrer a meio,
+ * no arranque seguinte sabemos que camadas estavam a ser desenhadas, e o relatório de feedback leva isso.
+ */
+let lastNote = 0;
+function noteJob(scene: Scene, w: number, h: number) {
+  const now = Date.now();
+  if (now - lastNote < 400) return;
+  lastNote = now;
+  try {
+    const layers = scene.layers.slice(0, 24).map((l) => l.type + (l.type === 'text' ? `:${l.p.font}` : '') + (l.clip ? '+clip' : '') + (l.fx?.length ? `+fx${l.fx.length}` : ''));
+    localStorage.setItem('halation-lastjob', JSON.stringify({ at: now, w, h, layers }));
+  } catch {
+    /* sem armazenamento */
   }
 }
 

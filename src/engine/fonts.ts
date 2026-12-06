@@ -24,7 +24,11 @@ export function ensureFont(id: string): Promise<void> {
   if (!p) {
     p = (async () => {
       try {
-        const face = new FontFace(f.family, `url(${f.url})`, { weight: String(f.weight) });
+        // bytes diretos (sem passar por um pedido a um data URL dentro do worker)
+        const bin = atob(f.url.slice(f.url.indexOf(',') + 1));
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const face = new FontFace(f.family, bytes.buffer, { weight: String(f.weight) });
         await face.load();
         host()?.add(face);
       } catch {
